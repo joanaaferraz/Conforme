@@ -63,7 +63,7 @@ function vProjeto() {
       ? `<div class="card"><button class="row" style="width:100%;background:none;border:none;cursor:pointer;color:var(--ink);font-family:var(--font-sans)" data-seg="verif"><span class="k">${c.fail} não cumpre · ${c.warn} a confirmar · ${c.ok} cumpre</span><span class="ext">ver ›</span></button></div>`
       : `<p class="note">O ficheiro não traz verificações. Corre «Verificar normas» no Revit e envia de novo.</p>`);
     if (p.lote) h += `<div class="sec-title"><span>Lote</span><span>${elementosDoLote(p.lote).length} elementos LXi</span></div><div class="plan">${plantaLote(p.lote)}</div>`;
-    h += `<p class="note">Exportado ${esc(quando(p.exportado))} pelo Conforme ${esc(p.plugin)}${p.remoto ? ` · ligado ao Revit, verificado ${esc(quando(p.remoto.verificado))}` : ' · ' + esc(p.ficheiro)}</p>
+    h += `<p class="note">Exportado ${esc(quando(p.exportado))} pelo Conforme ${esc(p.plugin)}${p.remoto ? ` · ligado ao Revit (GitHub ${esc((p.remoto.local || {}).repo || '')}${(p.remoto.local || {}).ramo ? ' · ' + esc(p.remoto.local.ramo) : ''}), verificado ${esc(quando(p.remoto.verificado))}${p.remoto.erro ? ' · ' + esc(p.remoto.erro) : ''}` : ' · ' + esc(p.ficheiro)}</p>
       <div style="margin-top:16px"><button class="btn ghost" data-apagar="${esc(p.id)}">Retirar este projeto do telemóvel</button></div>`;
   }
   if (S.seg === 'lote') {
@@ -263,7 +263,7 @@ async function iniciarCamara() {
         const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
         if (r && r.data) {
           const c = remoto.codigoDe(r.data);
-          if (c) { if (navigator.vibrate) navigator.vibrate(40); abrirLigar({ codigo: c }); return; }
+          if (c) { if (navigator.vibrate) navigator.vibrate(40); abrirLigar({ codigo: c, local: remoto.localDe(r.data) }); return; }
           S.ligar.erro = 'Este QR Code não é de um projeto do Conforme.';
         }
       }
@@ -290,9 +290,10 @@ async function submeterLigar() {
   if (!senha) { L.codigo = codigo; L.erro = 'Escreve a senha que definiste no plugin.'; pintarLigar(); return; }
   L.codigo = codigo; L.ocupado = true; L.erro = ''; pintarLigar();
   try {
-    const r = await remoto.buscar(codigo);
+    const local = L.local || remoto.localDe('');
+    const r = await remoto.buscar(codigo, '', local);
     const { texto, chave } = await remoto.abrir(r.env, { senha });
-    const p = await guardarRemoto(codigo, texto, { etag: r.etag, chave });
+    const p = await guardarRemoto(codigo, texto, { etag: r.etag, chave, local });
     fecharLigar(); S.projetos = await armazem.listar();
     S.tab = 'projetos'; S.proj = p.id; S.seg = 'resumo'; render();
     toast(`«${p.nome}» ligado. Vai atualizar-se sozinho.`);
@@ -301,10 +302,10 @@ async function submeterLigar() {
     S.ligar.ocupado = false; S.ligar.erro = e.message || 'Não foi possível abrir o projeto.'; pintarLigar();
   }
 }
-async function guardarRemoto(codigo, texto, { etag, chave }) {
+async function guardarRemoto(codigo, texto, { etag, chave, local }) {
   const p = lerProjeto(texto, 'GitHub');
   p.id = 'r-' + codigo;
-  p.remoto = { codigo, etag: etag || '', chave, verificado: new Date().toISOString(), erro: '' };
+  p.remoto = { codigo, local: local || remoto.localDe(''), etag: etag || '', chave, verificado: new Date().toISOString(), erro: '' };
   await armazem.guardar(p);
   return p;
 }
@@ -319,14 +320,14 @@ async function sincronizar() {
   try {
     for (const p of lista) {
       try {
-        const r = await remoto.buscar(p.remoto.codigo, p.remoto.etag);
+        const r = await remoto.buscar(p.remoto.codigo, p.remoto.etag, p.remoto.local);
         if (!r) { p.remoto.verificado = new Date().toISOString(); p.remoto.erro = ''; await armazem.guardar(p); continue; }
         const { texto, chave } = await remoto.abrir(r.env, { chave: p.remoto.chave });
         const novo = lerProjeto(texto, 'GitHub');
         if (novo.exportado !== p.exportado) mudou.push(novo.nome);
-        await guardarRemoto(p.remoto.codigo, texto, { etag: r.etag, chave });
+        await guardarRemoto(p.remoto.codigo, texto, { etag: r.etag, chave, local: p.remoto.local });
       } catch (e) {
-        p.remoto.erro = e.senha ? 'a senha mudou: lê o QR Code de novo' : e.estado === 404 ? 'já não está no GitHub' : '';
+        p.remoto.erro = e.senha ? 'a senha mudou: lê o QR Code de novo' : e.estado === 404 ? 'já não está no GitHub' : e.name === 'SenhaErrada' || /Senha errada/.test(e.message) ? 'a senha mudou: lê o QR Code de novo' : navigator.onLine ? 'não foi possível atualizar (' + String(e.message || e).slice(0, 60) + ')' : '';
         await armazem.guardar(p);
       }
     }
@@ -383,7 +384,7 @@ document.addEventListener('change', e => {
   S.projetos = await armazem.listar();
   render();
   const doQr = remoto.codigoDe(location.hash);
-  if (doQr) { history.replaceState(null, '', location.pathname); abrirLigar({ codigo: doQr }); }
+  if (doQr) { const local = remoto.localDe(location.hash); history.replaceState(null, '', location.pathname); abrirLigar({ codigo: doQr, local }); }
   sincronizar();
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, REMOTO.intervalo);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
