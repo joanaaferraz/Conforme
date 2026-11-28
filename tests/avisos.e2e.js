@@ -13,7 +13,7 @@ const PROJ = [['aaaaaaaaaaaaaaaaaaaa', 'Rua de São Bernardo 22'], ['bbbbbbbbbbb
   const ex = require('../app/data/exemplo.conforme.json');
   const envs = {};
   for (const [cod, morada] of PROJ) envs[cod] = await cifra({ ...ex, exemplo: false, id: cod, enquadramento: { ...ex.enquadramento, morada }, avisos: cod === 'cccccccccccccccccccc' ? [{ id: 'antigo1', projeto: cod, tipo: 'aviso', nivel: 'info', titulo: 'Aviso guardado no ficheiro (já não está no ntfy)', texto: 'vem do GitHub', autor: 'Joana', origem: 'revit', data: '2026-11-27T10:00:00Z' }] : [] }, k);
-  const ntfy = []; let nid = 0;
+  const ntfy = []; let nid = 0; const alertas = []; let sse = 0;
   const pub = (topic, message) => ntfy.push({ id: 'm' + (++nid), time: Math.floor(Date.now() / 1000), event: 'message', topic, message });
   pub('cf-bbbbbbbbbbbbbbbbbbbb', JSON.stringify(await cifra({ id: 'rv1', projeto: 'bbbbbbbbbbbbbbbbbbbb', tipo: 'aviso', nivel: 'urgente', titulo: 'Infiltração na cobertura — obra parada', texto: 'Vi água no 3.º piso junto à caixa de escada.\nÉ preciso chamar o empreiteiro hoje.', autor: 'Joana (Revit)', origem: 'revit', data: new Date().toISOString() }, k, 'aviso')));
   pub('cf-aaaaaaaaaaaaaaaaaaaa', JSON.stringify(await cifra({ id: 'rv2', projeto: 'aaaaaaaaaaaaaaaaaaaa', tipo: 'aviso', nivel: 'importante', titulo: 'Falta a ficha do INE', texto: '', autor: 'Pedro', origem: 'iphone', data: new Date(Date.now() - 3600e3).toISOString() }, k, 'aviso')));
@@ -23,7 +23,9 @@ const PROJ = [['aaaaaaaaaaaaaaaaaaaa', 'Rua de São Bernardo 22'], ['bbbbbbbbbbb
   await ctx.route('https://api.github.com/**', async r => { const m = r.request().url().match(/p\/([a-z0-9]+)\.json/); if (m && envs[m[1]]) return r.fulfill({ status: 200, headers: { ETag: '"x"', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(envs[m[1]]) }); r.fulfill({ status: 404, body: '{}' }); });
   await ctx.route('https://ntfy.sh/**', async r => {
     const u = new URL(r.request().url());
-    if (r.request().method() === 'POST') { pub(u.pathname.slice(1), r.request().postData()); return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' }); }
+    if (r.request().method() === 'POST') { if (u.pathname === '/') alertas.push(JSON.parse(r.request().postData())); else pub(u.pathname.slice(1), r.request().postData()); return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' }); }
+    // ligação contínua (SSE): o simulador responde com uma mensagem e fecha; o navegador volta a ligar
+    if (u.pathname.endsWith('/sse')) { sse++; return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/event-stream' }, body: 'retry: 1500\ndata: {"event":"message"}\n\n' }); }
     const tops = u.pathname.split('/')[1].split(',');
     r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: ntfy.filter(m => tops.includes(m.topic)).map(m => JSON.stringify(m)).join('\n') + '\n' });
   });
@@ -55,6 +57,11 @@ const PROJ = [['aaaaaaaaaaaaaaaaaaaa', 'Rua de São Bernardo 22'], ['bbbbbbbbbbb
   const ult = ntfy[ntfy.length - 1]; const env = JSON.parse(ult.message);
   const claro = JSON.parse(new TextDecoder().decode(await C.subtle.decrypt({ name: 'AES-GCM', iv: de(env.iv) }, k, de(env.dados))));
   console.log('ntfy recebeu', ult.topic, claro.titulo, claro.nivel, claro.autor, 'cifrado:', !ult.message.includes('Andaime'));
+  console.log('alerta iPhone', JSON.stringify(alertas[alertas.length - 1]));
+  // tempo real: uma mensagem nova chega sem esperar pelo minuto
+  pub('cf-bbbbbbbbbbbbbbbbbbbb', JSON.stringify(await cifra({ id: 'rt1', projeto: 'bbbbbbbbbbbbbbbbbbbb', tipo: 'aviso', nivel: 'importante', titulo: 'Chegou em tempo real', texto: '', autor: 'Revit', origem: 'revit', data: new Date().toISOString() }, k, 'aviso')));
+  await p.waitForTimeout(4000);
+  console.log('ligações sse', sse, '| tempo real', (await p.$$eval('.av-t', e => e.map(x => x.textContent))).includes('Chegou em tempo real'));
   // resolver o urgente do projeto b
   await p.click('[data-avfiltro=abertas]'); await p.waitForTimeout(200);
   await p.click('[data-aviso=rv1]'); await p.waitForTimeout(200);
@@ -66,7 +73,8 @@ const PROJ = [['aaaaaaaaaaaaaaaaaaaa', 'Rua de São Bernardo 22'], ['bbbbbbbbbbb
   await p.click('[data-proj="r-bbbbbbbbbbbbbbbbbbbb"]'); await p.waitForTimeout(200);
   await ver('projeto-resumo'); await p.screenshot({ path: OUT + '/a-proj.png' });
   await p.click('[data-seg=avisos]'); await p.waitForTimeout(200);
-  await ver('projeto-avisos'); await p.screenshot({ path: OUT + '/a-proj-avisos.png' });
+  await ver('projeto-avisos'); await p.screenshot({ path: OUT + '/a-proj-avisos.png', fullPage: true });
+  console.log('tópico iPhone', await p.$eval('.tel-row code', e => e.textContent));
   for (const t of ['morada', 'leg', 'ficheiros']) { await p.click(`[data-tab=${t}]`); await p.waitForTimeout(300); await ver(t); }
   // persistência: recarregar e ver que o resolvido continua
   await p.reload(); await p.waitForTimeout(1500);

@@ -32,3 +32,10 @@ Marcar como resolvida é outra mensagem: `"tipo": "resolvida", "ref": "<id do av
 O campo `avisos` do ficheiro do projeto é a lista destas mensagens já decifradas (avisos e marcações), as mais recentes primeiro (no máximo 300).
 
 «Lida» é só de cada aparelho (não se partilha). Implementações: `app/js/core/avisos.js` (app) e `ui/notificacoes.js` (plugin, fora deste repositório).
+
+## Tempo real e alertas no iPhone (app 0.3.1, plugin 0.7.25)
+
+- Com a app (ou o painel do Revit) aberta, há uma ligação contínua a `https://ntfy.sh/<tópicos>/sse`. Quando chega uma mensagem, a app vai buscar as últimas 12 h como antes (`/json?poll=1`). O pedido de minuto a minuto continua, como reserva.
+- Cada aviso novo (não as marcações «resolvida») manda também um alerta **em claro mas genérico** para o tópico `cf-<código>-iphone`, publicado em JSON na raiz do ntfy:
+  `{topic, title:'Conforme', message:'Notificação URGENTE|importante|informativa nova num projeto…', priority:5|4|3, tags, click:<endereço da app>}`.
+  Não leva o nome do projeto, o assunto nem o texto. Quem quiser que o iPhone toque subscreve esse tópico na app gratuita ntfy.

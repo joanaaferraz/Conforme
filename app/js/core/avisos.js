@@ -6,7 +6,7 @@
 // letras sem sentido, e uma mensagem que não abra com a chave é ignorada (ninguém sem a senha consegue
 // publicar um aviso válido). O ntfy guarda as mensagens 12 horas; o plugin junta-as ao ficheiro do projeto
 // (campo «avisos»), que fica no GitHub, e a app guarda-as no telemóvel. Ver schema/conforme-avisos.md.
-import { AVISOS } from '../config.js';
+import { AVISOS, APP_URL } from '../config.js';
 
 const b64 = {
   de: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
@@ -15,6 +15,9 @@ const b64 = {
 export const NIVEIS = [['urgente', 'Urgente'], ['importante', 'Importante'], ['info', 'Informação']];
 export const nivelValido = n => NIVEIS.some(([k]) => k === n) ? n : 'info';
 export const topico = codigo => 'cf-' + codigo;
+// tópico do alerta genérico para a app ntfy do iPhone (o telemóvel toca mesmo com a Conforme fechada)
+export const topicoTelemovel = codigo => 'cf-' + codigo + '-iphone';
+const ALERTA = { urgente: [5, 'URGENTE', 'rotating_light'], importante: [4, 'importante', 'warning'], info: [3, 'informativa', 'information_source'] };
 export const novoId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('');
 
 const txt = (v, max) => String(v == null ? '' : v).slice(0, max);
@@ -69,6 +72,28 @@ export async function publicar(codigo, env) {
   // corpo em texto simples: o pedido não precisa de autorização prévia do navegador (CORS)
   const r = await fetch(`${AVISOS.servidor}/${topico(codigo)}`, { method: 'POST', body: JSON.stringify(env) });
   if (!r.ok) throw new Error(r.status === 429 ? 'demasiados envios seguidos; tenta daqui a um minuto' : `o serviço de notificações respondeu ${r.status}`);
+}
+
+/**
+ * Alerta genérico para quem subscreveu o tópico na app ntfy do iPhone. Não leva o nome do projeto nem o texto
+ * (esses só se leem cifrados, na Conforme); tocar no alerta abre a app. Se falhar, não faz mal.
+ */
+export function alertarTelemovel(codigo, nivel) {
+  const [prioridade, nome, tag] = ALERTA[nivel] || ALERTA.info;
+  return fetch(`${AVISOS.servidor}/`, { method: 'POST', body: JSON.stringify({ topic: topicoTelemovel(codigo), title: 'Conforme', message: `Notificação ${nome} nova num projeto. Toca para abrir a app Conforme.`, priority: prioridade, tags: [tag], click: APP_URL }) }).catch(() => {});
+}
+
+/**
+ * Ligação contínua ao ntfy: chama aoChegar() logo que chega uma mensagem a um dos tópicos.
+ * Devolve uma função para fechar a ligação.
+ */
+export function ouvir(codigos, aoChegar) {
+  if (typeof EventSource === 'undefined' || !codigos.length) return () => {};
+  const fontes = [];
+  for (let i = 0; i < codigos.length; i += 30) {
+    try { const f = new EventSource(`${AVISOS.servidor}/${codigos.slice(i, i + 30).map(topico).join(',')}/sse`); f.onmessage = () => aoChegar(); fontes.push(f); } catch { }
+  }
+  return () => fontes.forEach(f => { try { f.close(); } catch { } });
 }
 
 /**
