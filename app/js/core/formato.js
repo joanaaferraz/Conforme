@@ -1,6 +1,7 @@
 // Lê e valida um ficheiro .conforme.json gravado pelo plugin (ver schema/conforme.schema.json).
 // Devolve sempre o mesmo modelo interno, para a interface não depender dos pormenores do ficheiro.
 import { FORMATO } from '../config.js';
+import { limpar as limparAviso } from './avisos.js';
 
 export class FormatoInvalido extends Error {}
 
@@ -44,6 +45,8 @@ export function lerProjeto(texto, nomeFicheiro = '') {
       estado: ({ fail: 'fail', pass: 'ok', ok: 'ok', warn: 'warn', skip: 'skip' })[v.status] || 'skip',
       titulo: txt(v.titulo), meta: txt(v.meta), detalhe: txt(v.detalhe), artigo: txt(v.artigo), leg: txt(v.leg), falhas: lista(v.falhas).map(txt),
     })),
+    // notificações juntadas pelo plugin (em bruto: avisos + marcações «resolvida»)
+    avisos: lista(j.avisos).map(a => limparAviso(a, txt(j.id))).filter(Boolean),
     documentos: lista(j.documentos).map(d => ({ nome: txt(d.nome), estado: txt(d.estado), nota: txt(d.nota) })),
   };
 }

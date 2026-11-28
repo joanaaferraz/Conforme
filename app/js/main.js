@@ -1,14 +1,15 @@
 // Interface da app Conforme. Toda a lógica está em js/core (sem interface), para poder ser reaproveitada numa app nativa.
-import { VERSAO_APP, SO_NO_LXI, LXI_URL, REMOTO } from './config.js';
+import { VERSAO_APP, SO_NO_LXI, LXI_URL, REMOTO, AVISOS } from './config.js';
 import { lerProjeto, medicao, fmtNum, FormatoInvalido } from './core/formato.js';
 import * as armazem from './core/armazem.js';
 import { carregar, aplicavel, requisitos, agrupar, USOS, INTERVENCOES } from './core/legislacao.js';
 import { procurarMorada, consultarPonto, elementosDoLote } from './core/lisboa.js';
 import { plantaLote, legendaZonas } from './core/planta.js';
 import * as remoto from './core/remoto.js';
+import * as avisos from './core/avisos.js';
 
 const S = { tab: 'projetos', projetos: [], proj: null, seg: 'resumo', filtro: 'todas', abertos: {}, legAbertos: {}, legQ: '',
-  ligar: null, q: '', procura: null, morada: null, consulta: null, uso: 'Habitação', interv: 'Alteração', dados: null };
+  ligar: null, reportar: null, avFiltro: 'abertas', avAbertos: {}, q: '', procura: null, morada: null, consulta: null, uso: 'Habitação', interv: 'Alteração', dados: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const urlSegura = u => (/^https:\/\//.test(u || '') ? u : '#');
@@ -21,6 +22,7 @@ const ICON = {
   projetos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   morada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
   leg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 5v15M5 8h14M7 8l-3 6h6zM17 8l-3 6h6z"/><path d="M8 20h8"/></svg>',
+  avisos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
   ficheiros: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9a4.25 4.25 0 0 0 0 8.5z"/></svg>',
 };
 const LUPA = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>';
@@ -29,8 +31,10 @@ function bar(titulo, eyebrow, voltar, direita = '') {
   $('#appbar').innerHTML = `<div class="appbar-row">${voltar ? `<button class="back" data-voltar="1">‹ ${esc(voltar)}</button>` : `<span class="eyebrow">${esc(eyebrow || '')}</span>`}${direita}</div><h2>${esc(titulo)}</h2>`;
 }
 function tabs() {
-  const t = [['projetos', 'Projetos'], ['morada', 'Morada'], ['leg', 'Legislação'], ['ficheiros', 'Ficheiros']];
-  $('#tabbar').innerHTML = t.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${ICON[k]}<span>${l}</span></button>`).join('');
+  const t = [['projetos', 'Projetos'], ['avisos', 'Avisos'], ['morada', 'Morada'], ['leg', 'Legislação'], ['ficheiros', 'Ficheiros']];
+  const n = totalNovos();
+  $('#tabbar').innerHTML = t.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><span class="tab-ic">${ICON[k]}${k === 'avisos' && n ? `<span class="badge" aria-label="${n} novas">${n > 99 ? '99+' : n}</span>` : ''}</span><span>${l}</span></button>`).join('');
+  try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch { }
 }
 const botaoAbrir = (texto = 'Abrir ficheiro .conforme.json', ghost = false) =>
   `<label class="file-in"><input type="file" data-abrir="1" accept=".json,application/json" multiple><span class="btn ${ghost ? 'ghost' : ''}" role="button" tabindex="0" style="display:block;text-align:center">${esc(texto)}</span></label>`;
@@ -42,8 +46,10 @@ function vProjetos() {
   if (!S.projetos.length) return `<div class="empty"><h3>Ainda não há projetos no telemóvel</h3>
     <p>No Revit, carrega em <b>Conforme › Enviar para o telemóvel</b>. O plugin grava o projeto na pasta <b>OneDrive › Conforme › Telemóvel</b>. Depois abre-o aqui.</p>
     <button class="btn" data-ligar="1">Ler QR Code do projeto</button><div style="height:8px"></div>${botaoAbrir('Abrir ficheiro .conforme.json', true)}<div style="height:8px"></div><button class="btn ghost" data-exemplo="1">Ver um projeto de exemplo</button></div>`;
-  return S.projetos.map(p => { const c = contagem(p);
-    return `<button class="proj" data-proj="${esc(p.id)}"><div class="proj-top"><div class="proj-name">${esc(p.nome)}</div><span class="ext">›</span></div>
+  const novos = S.projetos.map(p => [p, resumoAvisos(p)]).filter(([, r]) => r.novos);
+  const faixa = novos.length ? `<button class="alert-strip ${novos.some(([, r]) => r.urgentes) ? 'urg' : ''}" data-tab="avisos"><span class="alert-ic">${ICON.avisos}</span><span><b>${novos.reduce((t, [, r]) => t + r.novos, 0)} notificações novas</b><br>${esc(novos.slice(0, 3).map(([p]) => p.nome).join(' · '))}${novos.length > 3 ? ` e mais ${novos.length - 3}` : ''}</span><span class="ext">›</span></button>` : '';
+  return faixa + S.projetos.map(p => { const c = contagem(p), ra = resumoAvisos(p);
+    return `<button class="proj ${ra.urgAbertos ? 'proj-urg' : ''}" data-proj="${esc(p.id)}"><div class="proj-top"><div class="proj-name">${esc(p.nome)}</div>${ra.novos ? `<span class="pill ${ra.urgentes ? 'p-fail' : 'p-warn'}">${ICON_SINO}${ra.novos}</span>` : '<span class="ext">›</span>'}</div>
       <div class="proj-meta">${esc([p.enquadramento.intervencao || p.enquadramento.natureza, p.enquadramento.procedimento].filter(Boolean).join(' · ') || p.modelo)}<br>exportado ${esc(quando(p.exportado))}${p.exemplo ? ' · exemplo' : ''}${p.remoto ? `<br><span class="sync">● ligado ao Revit${p.remoto.erro ? ' · ' + esc(p.remoto.erro) : ''}</span>` : ''}</div>
       <div class="proj-stats">${p.verificacoes.length ? `${c.fail ? pill('fail', c.fail + ' não cumpre') : ''}${c.warn ? pill('warn', c.warn + ' a confirmar') : ''}${pill('ok', c.ok + ' cumpre')}` : pill('mute', 'sem verificação')}${p.lote ? pill('info', 'lote lido no LXi') : ''}</div></button>`; }).join('')
     + `<div style="margin-top:14px;display:grid;gap:8px"><button class="btn" data-ligar="1">Ler QR Code de outro projeto</button>${botaoAbrir('Abrir ficheiro .conforme.json', true)}</div>`;
@@ -52,8 +58,17 @@ function kpi(p, conceito, rotulo) { const r = medicao(p, conceito); return `<div
 function vProjeto() {
   const p = S.projetos.find(x => x.id === S.proj); if (!p) { S.proj = null; return vProjetos(); }
   bar(p.nome, '', 'Projetos');
-  const segs = [['resumo', 'Resumo'], ['lote', 'Lote'], ['verif', 'Verificação'], ['med', 'Medições'], ...(p.documentos.length ? [['docs', 'Documentos']] : [])];
-  let h = `<div class="seg" role="tablist">${segs.map(([k, l]) => `<button role="tab" aria-selected="${S.seg === k}" class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${l}</button>`).join('')}</div>`;
+  const ra = resumoAvisos(p);
+  const segs = [['resumo', 'Resumo'], ['avisos', `Avisos${ra.novos ? ' · ' + ra.novos : ''}`], ['lote', 'Lote'], ['verif', 'Verificação'], ['med', 'Medições'], ...(p.documentos.length ? [['docs', 'Documentos']] : [])];
+  let h = `<div class="seg" role="tablist">${segs.map(([k, l]) => `<button role="tab" aria-selected="${S.seg === k}" class="${S.seg === k ? 'on' : ''} ${k === 'avisos' && ra.novos ? 'has-new' : ''}" data-seg="${k}">${l}</button>`).join('')}</div>`;
+  if (S.seg === 'avisos') {
+    const lista = ra.lista;
+    h += p.remoto ? `<button class="btn" data-reportar="${esc(p.id)}">Reportar uma situação</button>` : `<p class="note" style="margin-top:0">Este projeto foi aberto a partir de um ficheiro. Para receber e enviar notificações, liga-o pelo QR Code do Revit.</p>`;
+    h += `<div class="sec-title"><span>Notificações</span><span>${ra.abertos} por resolver · ${lista.length} no total</span></div>`;
+    h += lista.length ? `<div class="card">${lista.map(a => itemAviso(a, p)).join('')}</div>` : `<p class="note">Ainda não há notificações neste projeto. Quem tiver o QR Code e a senha recebe aqui tudo o que for reportado, no iPhone ou no Revit.</p>`;
+    return h;
+  }
+  if (S.seg === 'resumo' && ra.abertos) h += `<button class="alert-strip ${ra.urgAbertos ? 'urg' : ''}" data-seg="avisos"><span class="alert-ic">${ICON.avisos}</span><span><b>${ra.abertos} ${ra.abertos === 1 ? 'notificação por resolver' : 'notificações por resolver'}</b>${ra.novos ? ` · ${ra.novos} ${ra.novos === 1 ? 'nova' : 'novas'}` : ''}<br>${esc(ra.ultima ? ra.ultima.titulo : '')}</span><span class="ext">›</span></button>`;
   const e = p.enquadramento, c = contagem(p);
   if (S.seg === 'resumo') {
     const linhas = [['Morada', [e.morada, e.cp, e.localidade].filter(Boolean).join(', ')], ['Freguesia', e.freguesia], ['Uso', e.uso], ['Intervenção', e.intervencao || e.natureza], ['Procedimento', e.procedimento], ['Pedido', e.pedido]].filter(x => x[1]);
@@ -122,7 +137,7 @@ function vMorada() {
   }
   if (!pr && !S.morada) {
     const comLote = S.projetos.filter(p => p.lote && p.enquadramento.morada);
-    if (comLote.length) h += `<div class="sec-title"><span>Moradas dos teus projetos</span></div><div class="card">${comLote.map(p => `<button class="row" style="width:100%;background:none;border:none;border-bottom:1px solid var(--line);cursor:pointer;color:var(--ink);font-family:var(--font-sans);text-align:left" data-pesquisa="${esc(p.enquadramento.morada)}"><span>${esc(p.enquadramento.morada)}</span><span class="ext">›</span></button>`).join('')}</div>`;
+    if (comLote.length) h += `<div class="sec-title"><span>Moradas dos teus projetos</span></div><div class="card">${comLote.map(p => `<button class="row rowb" data-pesquisa="${esc(p.enquadramento.morada)}"><span class="k" style="color:var(--ink)">${esc(p.enquadramento.morada)}</span><span class="ext">›</span></button>`).join('')}</div>`;
     h += `<p class="note">A app procura a morada, consulta as camadas públicas da Câmara de Lisboa nesse ponto e cruza o resultado com as regras e a legislação do Conforme. As camadas do PDM que só existem no LXi aparecem como «por confirmar», a não ser que a morada seja de um projeto teu, lido pelo plugin.</p>`;
   }
   if (!S.morada) return h + blocoGeral();
@@ -218,7 +233,7 @@ async function abrirFicheiros(files) {
 const modal = () => $('#modal');
 function pintarLigar() {
   const L = S.ligar, m = modal();
-  if (!L) { m.hidden = true; m.innerHTML = ''; return; }
+  if (!L) { if (S.reportar) return pintarReportar(); m.hidden = true; m.innerHTML = ''; return; }
   m.hidden = false;
   let h = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ligT">';
   if (L.scan && !L.codigo) {
@@ -305,6 +320,8 @@ async function submeterLigar() {
 async function guardarRemoto(codigo, texto, { etag, chave, local }) {
   const p = lerProjeto(texto, 'GitHub');
   p.id = 'r-' + codigo;
+  const antes = S.projetos.find(x => x.id === p.id);
+  p.avisos = avisos.bruto(p.avisos, antes && antes.avisos); // as notificações recebidas no telemóvel não se perdem
   p.remoto = { codigo, local: local || remoto.localDe(''), etag: etag || '', chave, verificado: new Date().toISOString(), erro: '' };
   await armazem.guardar(p);
   return p;
@@ -339,20 +356,188 @@ async function sincronizar() {
   if (mudou.length && !S.ligar && !aEscrever && !(S.consulta && S.consulta.estado === 'a consultar')) render(true);
 }
 
+/* ---------- notificações (avisos) ---------- */
+const ICON_SINO = '<svg class="sino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/></svg>';
+const NOME_NIVEL = Object.fromEntries(avisos.NIVEIS);
+const PILL_NIVEL = { urgente: 'fail', importante: 'warn', info: 'info' };
+const lidos = (() => { try { return new Set(JSON.parse(localStorage.getItem('cf-lidos') || '[]')); } catch { return new Set(); } })();
+function marcarLidos(ids) {
+  let mudou = false; for (const i of ids) if (!lidos.has(i)) { lidos.add(i); mudou = true; }
+  if (!mudou) return;
+  try { localStorage.setItem('cf-lidos', JSON.stringify([...lidos].slice(-3000))); } catch { }
+  tabs();
+}
+const lerNome = () => { try { return localStorage.getItem('cf-nome') || ''; } catch { return ''; } };
+function resumoAvisos(p) {
+  const l = avisos.juntar(p.avisos), ab = l.filter(a => !a.resolvida), nv = ab.filter(a => !lidos.has(a.id));
+  return { lista: l, abertos: ab.length, novos: nv.length, urgentes: nv.filter(a => a.nivel === 'urgente').length, urgAbertos: ab.filter(a => a.nivel === 'urgente').length, ultima: ab[0] || l[0] || null };
+}
+const totalNovos = () => S.projetos.reduce((t, p) => t + resumoAvisos(p).novos, 0);
+
+function itemAviso(a, p) {
+  const novo = !a.resolvida && !lidos.has(a.id), op = S.avAbertos[a.id];
+  return `<div class="av av-${a.nivel} ${a.resolvida ? 'av-ok' : ''} ${novo ? 'av-novo' : ''}" data-aviso="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${!!op}">
+    <div class="av-top"><span class="av-t">${novo ? '<span class="av-dot" aria-label="nova"></span>' : ''}${esc(a.titulo || '(sem título)')}</span>${a.resolvida ? pill('ok', 'resolvida') : pill(PILL_NIVEL[a.nivel], NOME_NIVEL[a.nivel])}</div>
+    ${a.texto ? `<div class="av-x ${op ? 'open' : ''}">${esc(a.texto)}</div>` : ''}
+    <div class="av-m">${esc(a.autor || 'sem nome')} · ${a.origem === 'revit' ? 'Revit' : 'iPhone'} · ${esc(quando(a.data))}${a.resolvida ? `<br>resolvida por ${esc(a.resolvida.autor || 'sem nome')} · ${esc(quando(a.resolvida.data))}` : ''}</div>
+    ${op && !a.resolvida && p.remoto ? `<button class="btn ghost av-b" data-resolver="${esc(a.id)}" data-projeto="${esc(p.id)}">Marcar como resolvida</button>` : ''}</div>`;
+}
+
+function vAvisos() {
+  bar('Notificações', 'TODOS OS PROJETOS');
+  const ligados = S.projetos.filter(p => p.remoto);
+  if (!ligados.length) return `<div class="empty"><h3>Ainda não há projetos ligados</h3><p>As notificações chegam a todos os que leram o QR Code de um projeto e escreveram a senha. Liga primeiro um projeto a partir do Revit.</p><button class="btn" data-ligar="1">Ler QR Code do projeto</button></div>`;
+  const grupos = ligados.map(p => [p, resumoAvisos(p)]);
+  const tot = grupos.reduce((t, [, r]) => ({ novos: t.novos + r.novos, urg: t.urg + r.urgAbertos, ab: t.ab + r.abertos }), { novos: 0, urg: 0, ab: 0 });
+  // primeiro os projetos com urgências novas, depois com novas, depois por resolver, depois a mais recente
+  grupos.sort(([, a], [, b]) => (b.urgentes - a.urgentes) || (b.novos - a.novos) || (b.urgAbertos - a.urgAbertos) || (b.abertos - a.abertos) || String(b.ultima ? b.ultima.data : '').localeCompare(String(a.ultima ? a.ultima.data : '')));
+  const filtro = a => S.avFiltro === 'todas' || (S.avFiltro === 'abertas' ? !a.resolvida : !a.resolvida && a.nivel === 'urgente');
+  let h = `<button class="btn" data-reportar="">Reportar uma situação</button>
+    <div class="kpis av-kpis"><div class="kpi"><div class="l">NOVAS</div><div class="n ${tot.novos ? 'warn' : ''}">${tot.novos}</div></div><div class="kpi"><div class="l">URGENTES POR RESOLVER</div><div class="n ${tot.urg ? 'fail' : ''}">${tot.urg}</div></div>
+    <div class="kpi"><div class="l">POR RESOLVER</div><div class="n">${tot.ab}</div></div><div class="kpi"><div class="l">PROJETOS LIGADOS</div><div class="n">${ligados.length}</div></div></div>
+    <div class="filter" style="margin-top:12px">${[['abertas', 'Por resolver'], ['urgentes', 'Urgentes'], ['todas', 'Todas']].map(([k, l]) => `<button class="chipb ${S.avFiltro === k ? 'on' : ''}" data-avfiltro="${k}">${l}</button>`).join('')}${tot.novos ? '<button class="chipb" data-lidas="1">marcar todas como lidas</button>' : ''}</div>`;
+  const comAlgo = grupos.filter(([, r]) => r.lista.some(filtro)), sem = grupos.filter(([, r]) => !r.lista.some(filtro));
+  h += comAlgo.map(([p, r]) => {
+    const l = r.lista.filter(filtro), mostra = l.slice(0, 3);
+    return `<div class="av-grupo ${r.urgAbertos ? 'urg' : r.novos ? 'nov' : ''}"><button class="av-gh" data-proj="${esc(p.id)}" data-irseg="avisos"><span class="av-gn">${esc(p.nome)}</span><span class="av-gc">${r.novos ? pill(r.urgentes ? 'fail' : 'warn', r.novos + (r.novos === 1 ? ' nova' : ' novas')) : ''}${pill('mute', r.abertos + ' por resolver')}</span></button>
+      ${mostra.map(a => itemAviso(a, p)).join('')}${l.length > mostra.length ? `<button class="av-mais" data-proj="${esc(p.id)}" data-irseg="avisos">ver as ${l.length} deste projeto ›</button>` : ''}</div>`;
+  }).join('');
+  if (!comAlgo.length) h += `<p class="note">${S.avFiltro === 'todas' ? 'Ainda não há notificações.' : 'Nada por resolver.'} Quando alguém reportar uma situação num projeto, aparece aqui e no painel do Revit.</p>`;
+  if (sem.length) h += `<div class="sec-title"><span>Sem notificações ${S.avFiltro === 'todas' ? '' : 'por resolver'}</span><span>${sem.length}</span></div><div class="card">${sem.map(([p]) => `<button class="row rowb" data-proj="${esc(p.id)}" data-irseg="avisos"><span class="k">${esc(p.nome)}</span><span class="ext">›</span></button>`).join('')}</div>`;
+  h += `<p class="note">Recebes as notificações de todos os projetos que ligaste com o QR Code. Vão cifradas com a senha do projeto: só quem a tem as consegue ler ou enviar. A app procura novas ao abrir e de minuto a minuto.</p>`;
+  return h;
+}
+
+/* folha «Reportar uma situação» */
+function abrirReportar(id) {
+  const lig = S.projetos.filter(p => p.remoto && p.remoto.chave);
+  if (!lig.length) { toast('Liga primeiro um projeto pelo QR Code.'); return; }
+  S.reportar = { proj: (lig.find(p => p.id === id) || (S.proj && lig.find(p => p.id === S.proj)) || lig[0]).id, nivel: 'importante', titulo: '', texto: '', nome: lerNome(), senha: false, erro: '', ocupado: false };
+  pintarReportar();
+}
+function fecharReportar() { if (!S.reportar) return; S.reportar = null; if (!S.ligar) { modal().hidden = true; modal().innerHTML = ''; } }
+function lerFormReportar() {
+  const R = S.reportar; if (!R) return;
+  const v = id => { const el = $('#' + id); return el ? el.value : null; };
+  if (v('repProj') != null) R.proj = v('repProj');
+  if (v('repTit') != null) R.titulo = v('repTit');
+  if (v('repTxt') != null) R.texto = v('repTxt');
+  if (v('repNome') != null) R.nome = v('repNome');
+}
+function pintarReportar() {
+  const R = S.reportar, m = modal(); if (!R) return;
+  const lig = S.projetos.filter(p => p.remoto && p.remoto.chave), p = lig.find(x => x.id === R.proj) || lig[0];
+  const precisaSenha = R.senha || !podeCifrar(p);
+  m.hidden = false;
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="repT"><form id="freportar">
+    <h3 id="repT">Reportar uma situação</h3><p class="note" style="margin-top:0">Chega a todos os que têm o QR Code deste projeto, no iPhone e no Revit.</p>
+    <label class="lbl" for="repProj">PROJETO</label><select id="repProj">${lig.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+    <span class="lbl">GRAVIDADE</span><div class="niveis">${avisos.NIVEIS.map(([k, l]) => `<button type="button" class="chipb nv-${k} ${R.nivel === k ? 'on' : ''}" data-nivel="${k}" aria-pressed="${R.nivel === k}">${l}</button>`).join('')}</div>
+    <label class="lbl" for="repTit">ASSUNTO</label><input type="text" id="repTit" maxlength="140" placeholder="ex. Fissura na parede da escada" value="${esc(R.titulo)}">
+    <label class="lbl" for="repTxt">DESCRIÇÃO</label><textarea id="repTxt" rows="4" maxlength="1500" placeholder="O que se passa, onde, e o que é preciso fazer">${esc(R.texto)}</textarea>
+    <label class="lbl" for="repNome">O TEU NOME</label><input type="text" id="repNome" maxlength="60" autocomplete="name" placeholder="para os outros saberem quem reportou" value="${esc(R.nome)}">
+    ${precisaSenha ? `<label class="lbl" for="repSenha">SENHA DO PROJETO</label><input type="password" id="repSenha" autocomplete="current-password" placeholder="só é pedida uma vez para enviar"><p class="note">Para enviar a partir deste telemóvel, escreve a senha do projeto uma vez.</p>` : ''}
+    ${R.erro ? `<div class="err">${esc(R.erro)}</div>` : ''}
+    <div class="acoes"><button class="btn" type="submit" ${R.ocupado ? 'disabled' : ''}>${R.ocupado ? 'A enviar…' : 'Enviar a todos'}</button><button class="btn ghost" type="button" data-fechar="1">Cancelar</button></div></form></div>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'repProj' && S.reportar) { lerFormReportar(); S.reportar.erro = ''; pintarReportar(); } });
+
+const podeCifrar = p => !!(p && p.remoto && p.remoto.chave && p.remoto.chave.chave && p.remoto.chave.chave.usages && p.remoto.chave.chave.usages.includes('encrypt'));
+/** Chave do projeto que também serve para cifrar. Projetos ligados antes da 0.3.0 só guardaram a chave para ler: pede a senha uma vez. */
+async function chaveParaEnviar(p, senha) {
+  if (podeCifrar(p)) return p.remoto.chave;
+  if (!senha) { const e = new Error('Escreve a senha do projeto.'); e.senha = true; throw e; }
+  const r = await remoto.buscar(p.remoto.codigo, '', p.remoto.local);
+  const { texto, chave } = await remoto.abrir(r.env, { senha }); // confirma a senha (e gera uma chave que também cifra)
+  const novo = await guardarRemoto(p.remoto.codigo, texto, { etag: r.etag, chave, local: p.remoto.local });
+  S.projetos = await armazem.listar();
+  return novo.remoto.chave;
+}
+async function enviarAviso(p, aviso, senha) {
+  const chave = await chaveParaEnviar(p, senha);
+  const env = await avisos.cifrarAviso(aviso, chave.chave, chave.sal);
+  await avisos.publicar(p.remoto.codigo, env);
+  const atual = S.projetos.find(x => x.id === p.id) || p;
+  atual.avisos = avisos.bruto([aviso], atual.avisos);
+  await armazem.guardar(atual);
+  S.projetos = await armazem.listar();
+}
+async function submeterReportar() {
+  const R = S.reportar; if (!R || R.ocupado) return;
+  lerFormReportar();
+  const senha = $('#repSenha') ? $('#repSenha').value : '';
+  const p = S.projetos.find(x => x.id === R.proj);
+  if (!R.titulo.trim()) { R.erro = 'Escreve o assunto.'; pintarReportar(); return; }
+  if (!R.nome.trim()) { R.erro = 'Escreve o teu nome, para os outros saberem quem reportou.'; pintarReportar(); return; }
+  try { localStorage.setItem('cf-nome', R.nome.trim()); } catch { }
+  const aviso = { id: avisos.novoId(), projeto: p.remoto.codigo, tipo: 'aviso', nivel: R.nivel, titulo: R.titulo.trim(), texto: R.texto.trim(), autor: R.nome.trim(), origem: 'iphone', data: new Date().toISOString() };
+  R.ocupado = true; R.erro = ''; pintarReportar();
+  try {
+    await enviarAviso(p, aviso, senha);
+    marcarLidos([aviso.id]); fecharReportar();
+    toast(`Notificação enviada a todos os que têm «${p.nome}»`); render(true);
+  } catch (e) {
+    if (!S.reportar) return;
+    R.ocupado = false; R.senha = R.senha || !!e.senha || /senha/i.test(e.message || '');
+    R.erro = e.name === 'SenhaErrada' || /Senha errada/.test(e.message || '') ? 'Senha errada.' : (e.message || 'Não foi possível enviar.') + (navigator.onLine ? '' : ' Sem ligação à internet.');
+    pintarReportar();
+  }
+}
+async function resolverAviso(id, projId) {
+  const p = S.projetos.find(x => x.id === projId); if (!p) return;
+  if (!podeCifrar(p)) { abrirReportar(p.id); S.reportar.senha = true; S.reportar.erro = 'Para marcar como resolvida, primeiro envia uma notificação ou escreve a senha do projeto ao reportar.'; pintarReportar(); return; }
+  let nome = lerNome();
+  if (!nome) { nome = (prompt('O teu nome (para os outros saberem quem resolveu):') || '').trim(); if (!nome) return; try { localStorage.setItem('cf-nome', nome); } catch { } }
+  try {
+    await enviarAviso(p, { id: avisos.novoId(), projeto: p.remoto.codigo, tipo: 'resolvida', ref: id, nivel: 'info', titulo: '', texto: '', autor: nome, origem: 'iphone', data: new Date().toISOString() });
+    toast('Marcada como resolvida para todos'); render(true);
+  } catch (e) { toast('Não foi possível: ' + (e.message || e)); }
+}
+
+let aBuscarAvisos = false;
+async function sincronizarAvisos() {
+  if (aBuscarAvisos || !navigator.onLine) return;
+  const lig = S.projetos.filter(p => p.remoto && p.remoto.chave && p.remoto.chave.chave);
+  if (!lig.length) return;
+  aBuscarAvisos = true;
+  const chegaram = [];
+  try {
+    const porCod = await avisos.buscar(lig.map(p => p.remoto.codigo));
+    for (const p of lig) {
+      const envs = (porCod.get(p.remoto.codigo) || []).filter(e => e && e.sal === p.remoto.chave.sal);
+      if (!envs.length) continue;
+      const ja = new Set((p.avisos || []).map(a => a.id)), novos = [];
+      for (const e of envs) { const a = await avisos.decifrarAviso(e, p.remoto.chave.chave, p.remoto.codigo); if (a && !ja.has(a.id)) { novos.push(a); ja.add(a.id); } }
+      if (!novos.length) continue;
+      p.avisos = avisos.bruto(novos, p.avisos);
+      await armazem.guardar(p);
+      novos.filter(a => a.tipo === 'aviso' && !lidos.has(a.id)).forEach(a => chegaram.push([p, a]));
+    }
+  } catch { /* sem rede ou serviço em baixo: tenta no próximo minuto */ }
+  finally { aBuscarAvisos = false; }
+  if (!chegaram.length) return;
+  S.projetos = await armazem.listar();
+  const urg = chegaram.find(([, a]) => a.nivel === 'urgente');
+  const [p, a] = urg || chegaram[0];
+  toast(chegaram.length === 1 ? `${a.nivel === 'urgente' ? 'URGENTE · ' : ''}«${p.nome}»: ${a.titulo}` : `${chegaram.length} notificações novas${urg ? ' (há urgentes)' : ''}`);
+  const aEscrever = document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (!S.ligar && !S.reportar && !aEscrever) render(true); else tabs();
+}
+
 /* ---------- render + eventos ---------- */
 function render(manterScroll) {
   tabs();
   const c = $('#content'), st = c.scrollTop;
   if (!S.dados) { c.innerHTML = '<p class="note">A carregar…</p>'; return; }
-  c.innerHTML = S.tab === 'projetos' ? (S.proj ? vProjeto() : vProjetos()) : S.tab === 'morada' ? vMorada() : S.tab === 'leg' ? vLeg() : vFicheiros();
+  c.innerHTML = S.tab === 'projetos' ? (S.proj ? vProjeto() : vProjetos()) : S.tab === 'avisos' ? vAvisos() : S.tab === 'morada' ? vMorada() : S.tab === 'leg' ? vLeg() : vFicheiros();
   c.scrollTop = manterScroll ? st : 0;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar]');
+  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel]');
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (S.tab === d.tab && d.tab === 'projetos') S.proj = null; S.tab = d.tab; render(); return; }
-  if (d.proj) { S.tab = 'projetos'; S.proj = d.proj; S.seg = 'resumo'; S.abertos = {}; S.filtro = 'todas'; render(); return; }
+  if (d.proj) { S.tab = 'projetos'; S.proj = d.proj; S.seg = d.irseg || 'resumo'; S.abertos = {}; S.filtro = 'todas'; render(); return; }
   if (d.seg) { S.seg = d.seg; render(); return; }
   if (d.voltar) { S.proj = null; render(); return; }
   if (d.filtro) { S.filtro = d.filtro; render(true); return; }
@@ -362,14 +547,20 @@ document.addEventListener('click', async e => {
   if (d.pesquisa) { pesquisar(d.pesquisa); return; }
   if (d.exemplo) { const r = await fetch('data/exemplo.conforme.json'); await abrirFicheiros([new File([await r.text()], 'exemplo.conforme.json')]); return; }
   if (d.ligar) { abrirLigar(d.ligar === 'manual' ? { manual: true } : { scan: true }); return; }
-  if (d.fechar) { fecharLigar(); return; }
+  if (d.fechar) { fecharLigar(); fecharReportar(); return; }
+  if (d.reportar != null) { abrirReportar(d.reportar); return; }
+  if (d.nivel) { lerFormReportar(); S.reportar.nivel = d.nivel; pintarReportar(); return; }
+  if (d.resolver) { resolverAviso(d.resolver, d.projeto); return; }
+  if (d.aviso) { const k = d.aviso; S.avAbertos[k] = !S.avAbertos[k]; marcarLidos([k]); render(true); return; }
+  if (d.avfiltro) { S.avFiltro = d.avfiltro; render(true); return; }
+  if (d.lidas) { marcarLidos(S.projetos.flatMap(p => avisos.juntar(p.avisos).map(a => a.id))); render(true); return; }
   if (d.apagar) { await armazem.apagar(d.apagar); S.projetos = await armazem.listar(); S.proj = null; toast('Projeto retirado do telemóvel'); render(); return; }
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-abre]')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-abre],[data-aviso]')) { e.preventDefault(); e.target.click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.file-in .btn')) { e.preventDefault(); e.target.closest('label').querySelector('input').click(); }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'fligar') { e.preventDefault(); submeterLigar(); return; } if (e.target.id === 'fq') { e.preventDefault(); const v = $('#q').value.trim(); if (v.length >= 3) { $('#q').blur(); pesquisar(v); } } });
+document.addEventListener('submit', e => { if (e.target.id === 'fligar') { e.preventDefault(); submeterLigar(); return; } if (e.target.id === 'freportar') { e.preventDefault(); submeterReportar(); return; } if (e.target.id === 'fq') { e.preventDefault(); const v = $('#q').value.trim(); if (v.length >= 3) { $('#q').blur(); pesquisar(v); } } });
 document.addEventListener('toggle', e => { const el = e.target; if (el.matches && el.matches('details[data-lg]') && S.legAbertos[el.dataset.lg] !== el.open) { S.legAbertos[el.dataset.lg] = el.open; render(true); } }, true);
 document.addEventListener('input', e => { if (e.target.id === 'lq') { S.legQ = e.target.value; const pos = e.target.selectionStart; render(true); const i = $('#lq'); i.focus(); i.setSelectionRange(pos, pos); } if (e.target.id === 'q') S.q = e.target.value; });
 document.addEventListener('change', e => {
@@ -385,8 +576,9 @@ document.addEventListener('change', e => {
   render();
   const doQr = remoto.codigoDe(location.hash);
   if (doQr) { const local = remoto.localDe(location.hash); history.replaceState(null, '', location.pathname); abrirLigar({ codigo: doQr, local }); }
-  sincronizar();
+  sincronizar(); sincronizarAvisos();
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, REMOTO.intervalo);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
+  setInterval(() => { if (document.visibilityState === 'visible') sincronizarAvisos(); }, AVISOS.intervalo);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sincronizar(); sincronizarAvisos(); } });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

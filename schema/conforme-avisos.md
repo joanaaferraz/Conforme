@@ -1,0 +1,34 @@
+# Notificações («avisos») de um projeto
+
+Quem tem o QR Code e a senha de um projeto pode reportar uma situação, no iPhone (separador **Avisos**) ou no Revit
+(separador **12 Notificações** do painel, plugin 0.7.22). Todos os outros recebem-na.
+
+## Transporte
+
+- [ntfy.sh](https://ntfy.sh), serviço público de mensagens, sem conta. Tópico do projeto: `cf-<código>` (o código do QR Code).
+- Enviar: `POST https://ntfy.sh/cf-<código>` com o envelope abaixo como corpo (texto).
+- Receber: `GET https://ntfy.sh/cf-<c1>,cf-<c2>,…/json?poll=1&since=12h` (vários projetos num só pedido, uma mensagem JSON por linha).
+- O ntfy.sh guarda as mensagens **12 horas**. Para não se perderem:
+  - a app guarda-as no telemóvel (IndexedDB, dentro do projeto);
+  - o plugin guarda-as no PC e junta-as ao ficheiro do projeto aberto (campo `avisos`), que vai para o OneDrive e, cifrado, para o GitHub. Quem ler o QR Code mais tarde recebe-as daí.
+
+## Envelope (o que passa no ntfy)
+
+```json
+{ "formato": "conforme-aviso", "versao": 1, "sal": "<o mesmo sal do projeto>", "iv": "<12 bytes, base64>", "dados": "<AES-GCM-256, base64>" }
+```
+
+A chave é a do projeto (PBKDF2-SHA256 da senha com o `sal`, ver `conforme-cifrado.md`). Uma mensagem que não abra com a chave
+(lixo, ou de uma senha antiga) é ignorada; por isso só quem tem a senha consegue publicar um aviso válido.
+
+## Conteúdo decifrado
+
+```json
+{ "id": "<12 caracteres aleatórios>", "projeto": "<código>", "tipo": "aviso", "nivel": "urgente | importante | info",
+  "titulo": "…", "texto": "…", "autor": "Rita", "origem": "iphone | revit", "data": "2026-11-28T17:53:00.000Z" }
+```
+
+Marcar como resolvida é outra mensagem: `"tipo": "resolvida", "ref": "<id do aviso>"` (com `autor` e `data`).
+O campo `avisos` do ficheiro do projeto é a lista destas mensagens já decifradas (avisos e marcações), as mais recentes primeiro (no máximo 300).
+
+«Lida» é só de cada aparelho (não se partilha). Implementações: `app/js/core/avisos.js` (app) e `ui/notificacoes.js` (plugin, fora deste repositório).
