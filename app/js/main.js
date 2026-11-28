@@ -66,6 +66,7 @@ function vProjeto() {
     h += p.remoto ? `<button class="btn" data-reportar="${esc(p.id)}">Reportar uma situação</button>` : `<p class="note" style="margin-top:0">Este projeto foi aberto a partir de um ficheiro. Para receber e enviar notificações, liga-o pelo QR Code do Revit.</p>`;
     h += `<div class="sec-title"><span>Notificações</span><span>${ra.abertos} por resolver · ${lista.length} no total</span></div>`;
     h += lista.length ? `<div class="card">${lista.map(a => itemAviso(a, p)).join('')}</div>` : `<p class="note">Ainda não há notificações neste projeto. Quem tiver o QR Code e a senha recebe aqui tudo o que for reportado, no iPhone ou no Revit.</p>`;
+    if (p.remoto) h += blocoTelemovel([p]);
     return h;
   }
   if (S.seg === 'resumo' && ra.abertos) h += `<button class="alert-strip ${ra.urgAbertos ? 'urg' : ''}" data-seg="avisos"><span class="alert-ic">${ICON.avisos}</span><span><b>${ra.abertos} ${ra.abertos === 1 ? 'notificação por resolver' : 'notificações por resolver'}</b>${ra.novos ? ` · ${ra.novos} ${ra.novos === 1 ? 'nova' : 'novas'}` : ''}<br>${esc(ra.ultima ? ra.ultima.titulo : '')}</span><span class="ext">›</span></button>`;
@@ -404,8 +405,16 @@ function vAvisos() {
   }).join('');
   if (!comAlgo.length) h += `<p class="note">${S.avFiltro === 'todas' ? 'Ainda não há notificações.' : 'Nada por resolver.'} Quando alguém reportar uma situação num projeto, aparece aqui e no painel do Revit.</p>`;
   if (sem.length) h += `<div class="sec-title"><span>Sem notificações ${S.avFiltro === 'todas' ? '' : 'por resolver'}</span><span>${sem.length}</span></div><div class="card">${sem.map(([p]) => `<button class="row rowb" data-proj="${esc(p.id)}" data-irseg="avisos"><span class="k">${esc(p.nome)}</span><span class="ext">›</span></button>`).join('')}</div>`;
-  h += `<p class="note">Recebes as notificações de todos os projetos que ligaste com o QR Code. Vão cifradas com a senha do projeto: só quem a tem as consegue ler ou enviar. A app procura novas ao abrir e de minuto a minuto.</p>`;
+  h += blocoTelemovel(ligados);
+  h += `<p class="note">Recebes as notificações de todos os projetos que ligaste com o QR Code. Vão cifradas com a senha do projeto: só quem a tem as consegue ler ou enviar. Com a app aberta, chegam em poucos segundos.</p>`;
   return h;
+}
+
+/* alertas no ecrã bloqueado: app gratuita ntfy, um tópico por projeto */
+function blocoTelemovel(ps) {
+  return `<div class="sec-title"><span>Receber no iPhone</span><span>app ntfy</span></div>
+    <div class="card tel-card"><p class="note" style="margin:0 0 8px">Para o iPhone tocar com cada aviso novo, mesmo com a Conforme fechada: instala a app gratuita <b>ntfy</b> (App Store), carrega em «+» e cola o nome do tópico${ps.length > 1 ? ' de cada projeto' : ''}. O alerta só diz o nível; o texto continua cifrado e lê-se aqui.</p>
+    ${ps.map(p => { const t = avisos.topicoTelemovel(p.remoto.codigo); return `<div class="row rowb tel-row">${ps.length > 1 ? `<span class="k">${esc(p.nome)}<br><code>${esc(t)}</code></span>` : `<span class="k"><code>${esc(t)}</code></span>`}<button class="chipb" data-copiar="${esc(t)}">Copiar</button></div>`; }).join('')}</div>`;
 }
 
 /* folha «Reportar uma situação» */
@@ -457,6 +466,7 @@ async function enviarAviso(p, aviso, senha) {
   const chave = await chaveParaEnviar(p, senha);
   const env = await avisos.cifrarAviso(aviso, chave.chave, chave.sal);
   await avisos.publicar(p.remoto.codigo, env);
+  if (aviso.tipo === 'aviso') avisos.alertarTelemovel(p.remoto.codigo, aviso.nivel);
   const atual = S.projetos.find(x => x.id === p.id) || p;
   atual.avisos = avisos.bruto([aviso], atual.avisos);
   await armazem.guardar(atual);
@@ -494,6 +504,15 @@ async function resolverAviso(id, projId) {
   } catch (e) { toast('Não foi possível: ' + (e.message || e)); }
 }
 
+// com a app à vista, fica ligada ao ntfy e vai buscar as notificações logo que chegam
+let fecharOuvir = null, ouvirAssin = '', esperaAviso = null;
+function tempoReal() {
+  const cods = document.visibilityState === 'visible' ? S.projetos.filter(p => p.remoto && p.remoto.chave && p.remoto.chave.chave).map(p => p.remoto.codigo).sort() : [];
+  const assin = cods.join(','); if (assin === ouvirAssin) return;
+  ouvirAssin = assin; if (fecharOuvir) fecharOuvir(); fecharOuvir = null;
+  if (cods.length) fecharOuvir = avisos.ouvir(cods, () => { clearTimeout(esperaAviso); esperaAviso = setTimeout(sincronizarAvisos, 800); });
+}
+
 let aBuscarAvisos = false;
 async function sincronizarAvisos() {
   if (aBuscarAvisos || !navigator.onLine) return;
@@ -514,7 +533,7 @@ async function sincronizarAvisos() {
       novos.filter(a => a.tipo === 'aviso' && !lidos.has(a.id)).forEach(a => chegaram.push([p, a]));
     }
   } catch { /* sem rede ou serviço em baixo: tenta no próximo minuto */ }
-  finally { aBuscarAvisos = false; }
+  finally { aBuscarAvisos = false; tempoReal(); }
   if (!chegaram.length) return;
   S.projetos = await armazem.listar();
   const urg = chegaram.find(([, a]) => a.nivel === 'urgente');
@@ -533,7 +552,7 @@ function render(manterScroll) {
   c.scrollTop = manterScroll ? st : 0;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel]');
+  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar]');
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (S.tab === d.tab && d.tab === 'projetos') S.proj = null; S.tab = d.tab; render(); return; }
@@ -552,6 +571,7 @@ document.addEventListener('click', async e => {
   if (d.nivel) { lerFormReportar(); S.reportar.nivel = d.nivel; pintarReportar(); return; }
   if (d.resolver) { resolverAviso(d.resolver, d.projeto); return; }
   if (d.aviso) { const k = d.aviso; S.avAbertos[k] = !S.avAbertos[k]; marcarLidos([k]); render(true); return; }
+  if (d.copiar) { try { await navigator.clipboard.writeText(d.copiar); toast('Copiado. Cola-o na app ntfy, em «+».'); } catch { prompt('Copia o nome do tópico:', d.copiar); } return; }
   if (d.avfiltro) { S.avFiltro = d.avfiltro; render(true); return; }
   if (d.lidas) { marcarLidos(S.projetos.flatMap(p => avisos.juntar(p.avisos).map(a => a.id))); render(true); return; }
   if (d.apagar) { await armazem.apagar(d.apagar); S.projetos = await armazem.listar(); S.proj = null; toast('Projeto retirado do telemóvel'); render(); return; }
@@ -579,6 +599,7 @@ document.addEventListener('change', e => {
   sincronizar(); sincronizarAvisos();
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, REMOTO.intervalo);
   setInterval(() => { if (document.visibilityState === 'visible') sincronizarAvisos(); }, AVISOS.intervalo);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sincronizar(); sincronizarAvisos(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sincronizar(); sincronizarAvisos(); } tempoReal(); });
+  tempoReal();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
