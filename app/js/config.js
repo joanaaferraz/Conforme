@@ -1,7 +1,7 @@
 // Configuração da app Conforme. Tudo o que depende de servidores externos está aqui,
 // para poder ser mudado sem mexer no resto (e para a app nativa usar o mesmo ficheiro).
 
-export const VERSAO_APP = '0.2.1';
+export const VERSAO_APP = '0.3.0';
 
 // Formato do ficheiro que o plugin grava no OneDrive (ver schema/conforme.schema.json).
 export const FORMATO = { nome: 'conforme', versaoMaxima: 1 };
@@ -69,3 +69,12 @@ export const REMOTO = {
 };
 // Endereço que o QR Code abre (o plugin acrescenta #p=<código>)
 export const APP_URL = 'https://joanaaferraz.github.io/Conforme/';
+
+// Notificações entre todos os que têm o QR Code de um projeto (ver js/core/avisos.js e schema/conforme-avisos.md).
+// ntfy.sh: serviço público de mensagens, sem conta. As mensagens vão cifradas com a chave do projeto.
+export const AVISOS = {
+  servidor: 'https://ntfy.sh',
+  desde: '12h',       // o ntfy.sh guarda as mensagens 12 horas; o resto fica no ficheiro do projeto e no telemóvel
+  intervalo: 60000,   // de quanto em quanto tempo procura notificações novas, com a app aberta
+  maximo: 300,        // quantos avisos (e marcações) guarda por projeto
+};

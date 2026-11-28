@@ -18,7 +18,7 @@ export function eEnvelope(j) { return !!j && j.formato === ENVELOPE && j.versao 
 export async function chaveDe(senha, env) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64.de(env.sal), iterations: env.iteracoes },
-    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); // encrypt: para enviar notificações
 }
 
 /** Decifra o envelope e devolve o texto JSON do projeto. */

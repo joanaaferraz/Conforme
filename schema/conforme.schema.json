@@ -44,6 +44,10 @@
       "status": {"enum": ["fail", "pass", "warn", "skip"]}, "titulo": {"type": "string"}, "meta": {"type": "string"}, "detalhe": {"type": "string"},
       "artigo": {"type": "string"}, "leg": {"type": "string"}, "falhas": {"type": "array", "items": {"type": "string"}} }}},
     "documentos": {"type": "array", "items": {"type": "object", "properties": {
-      "nome": {"type": "string"}, "estado": {"type": "string"}, "nota": {"type": "string"} }}}
+      "nome": {"type": "string"}, "estado": {"type": "string"}, "nota": {"type": "string"} }}},
+    "avisos": {"type": "array", "description": "Notificações do projeto e marcações «resolvida» (ver conforme-avisos.md)", "items": {"type": "object", "required": ["id", "tipo", "data"], "properties": {
+      "id": {"type": "string"}, "projeto": {"type": "string"}, "tipo": {"enum": ["aviso", "resolvida"]}, "ref": {"type": "string"},
+      "nivel": {"enum": ["urgente", "importante", "info"]}, "titulo": {"type": "string"}, "texto": {"type": "string"}, "autor": {"type": "string"},
+      "origem": {"enum": ["iphone", "revit"]}, "data": {"type": "string", "format": "date-time"} }}}
   }
 }
