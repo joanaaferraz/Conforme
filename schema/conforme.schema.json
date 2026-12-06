@@ -24,7 +24,16 @@
         "edificios": {"type": "array"}, "eixos": {"type": "array"},
         "elementos": {"type": "array", "items": {"type": "object", "properties": {
           "servico": {"type": "string"}, "camada": {"type": "string"}, "valor": {"type": "string"}, "artigos": {"type": "string"},
-          "rings": {"type": ["array", "null"]}, "incide": {"type": ["boolean", "null"]} }}}
+          "rings": {"type": ["array", "null"]}, "incide": {"type": ["boolean", "null"]} }}},
+        "vizinhos": {"type": "array", "description": "plugin 0.7.26 · camada «Edifícios LN» até 75 m do lote", "items": {"type": "object", "properties": {
+          "morada": {"type": "string"}, "cod": {"type": "string"}, "npav": {"type": "number"}, "ln": {"type": "string"}, "c": {"type": "array", "items": {"type": "number"}}, "incide": {"type": "boolean"} }}},
+        "ruas": {"type": "array", "description": "plugin 0.7.26 · eixos de via com o nome da rua", "items": {"type": "object", "properties": {"nome": {"type": "string"}, "paths": {"type": "array"}}}},
+        "ruido": {"type": "array", "description": "plugin 0.7.26 · mapas de ruído (Lden, Ln)", "items": {"type": "object", "properties": {
+          "camada": {"type": "string"}, "valor": {"type": "string"}, "lo": {"type": ["number", "null"]}, "hi": {"type": ["number", "null"]}, "incide": {"type": "boolean"} }}},
+        "estac": {"type": "array", "description": "plugin 0.7.27 · zonas de estacionamento do PDM (A–C) e fracção do lote", "items": {"type": "object", "properties": {
+          "zona": {"type": "string"}, "valor": {"type": "string"}, "quota": {"type": "number"}, "atributos": {"type": "string"} }}},
+        "estacLida": {"type": "boolean", "description": "plugin 0.7.27 · leitura completa: o que sobra do lote é zona D"},
+        "lido": {"type": "string", "description": "plugin 0.7.27 · data e hora ISO da leitura do LXi"}
       }
     },
     "medicoes": {
