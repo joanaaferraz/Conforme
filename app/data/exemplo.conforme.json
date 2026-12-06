@@ -232,6 +232,14 @@
     "incide": true
    },
    {
+    "servico": "PDM",
+    "camada": "Zonamento acústico",
+    "valor": "Zona mista",
+    "artigos": "RPDM, art. 21.º",
+    "rings": null,
+    "incide": true
+   },
+   {
     "servico": "Património",
     "camada": "Zona especial de protecção (ZEP)",
     "valor": "ZEP da Basílica da Estrela",
@@ -340,7 +348,118 @@
     "rings": null,
     "incide": true
    }
-  ]
+  ],
+  "lido": "2026-12-06T15:40:00Z",
+  "vizinhos": [
+   {
+    "morada": "Rua de São Bernardo, 18",
+    "cod": "",
+    "npav": 4,
+    "ln": "",
+    "c": [
+     -87977,
+     -105962.0
+    ],
+    "incide": false
+   },
+   {
+    "morada": "Rua de São Bernardo, 20",
+    "cod": "",
+    "npav": 3,
+    "ln": "",
+    "c": [
+     -87966,
+     -105962.0
+    ],
+    "incide": false
+   },
+   {
+    "morada": "Rua de São Bernardo, 22",
+    "cod": "EXEMPLO",
+    "npav": 3,
+    "ln": "55-60",
+    "c": [
+     -87954,
+     -105962.0
+    ],
+    "incide": true
+   },
+   {
+    "morada": "Rua de São Bernardo, 24",
+    "cod": "",
+    "npav": 5,
+    "ln": "",
+    "c": [
+     -87941,
+     -105962.0
+    ],
+    "incide": false
+   },
+   {
+    "morada": "Rua de São Bernardo, 26",
+    "cod": "",
+    "npav": 4,
+    "ln": "",
+    "c": [
+     -87930,
+     -105962.0
+    ],
+    "incide": false
+   },
+   {
+    "morada": "Rua de São Bernardo, 19",
+    "cod": "",
+    "npav": 6,
+    "ln": "",
+    "c": [
+     -87973,
+     -105940
+    ],
+    "incide": false
+   }
+  ],
+  "ruas": [
+   {
+    "nome": "Rua de São Bernardo",
+    "paths": [
+     [
+      [
+       -87985.0,
+       -105951.0
+      ],
+      [
+       -87923.0,
+       -105951.0
+      ]
+     ]
+    ]
+   }
+  ],
+  "ruido": [
+   {
+    "camada": "Mapa de ruído Global Lden",
+    "valor": "60-65",
+    "lo": 60,
+    "hi": 65,
+    "incide": true
+   },
+   {
+    "camada": "Mapa de ruído Global Ln",
+    "valor": "50-55",
+    "lo": 50,
+    "hi": 55,
+    "incide": true
+   }
+  ],
+  "estac": [
+   {
+    "zona": "C",
+    "valor": "Zona C",
+    "quota": 0.82,
+    "atributos": "ZONA"
+   }
+  ],
+  "estacLida": true
  },
  "medicoes": {
   "data": "2026-11-26T09:10:00",

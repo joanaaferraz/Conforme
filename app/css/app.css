@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .seg::-webkit-scrollbar{display:none}
 .seg button{flex:1 0 auto;font-family:var(--font-mono);font-size:10.5px;padding:8px 10px;border:none;border-right:1px solid var(--line);background:var(--paper-raised);color:var(--ink-soft);cursor:pointer;white-space:nowrap}
 .seg button:last-child{border-right:none}
-.seg button.on{background:var(--blueprint);color:#fff}
+.seg button.on{background:var(--blueprint);color:var(--paper)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);background:var(--paper-raised)}
 .kpi{min-width:0;padding:11px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .kpi:nth-child(2n){border-right:none}
@@ -239,7 +239,7 @@ img,svg,video,canvas{max-width:100%}
 .niveis .chipb{font-size:12px;padding:10px 4px}
 .chipb.nv-urgente.on{background:var(--stamp);border-color:var(--stamp);color:#fff}
 .chipb.nv-importante.on{background:var(--warn);border-color:var(--warn);color:#fff}
-.chipb.nv-info.on{background:var(--blueprint);border-color:var(--blueprint);color:#fff}
+.chipb.nv-info.on{background:var(--blueprint);border-color:var(--blueprint);color:var(--paper)}
 /* receber no iPhone (ntfy) */
 .tel-card{padding:12px}
 .tel-row{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:default;padding:8px 0}
@@ -247,3 +247,48 @@ img,svg,video,canvas{max-width:100%}
 .tel-row .k{min-width:0;overflow-wrap:anywhere}
 .tel-row code{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);word-break:break-all}
 .tel-row .chipb{flex-shrink:0}
+
+/* ---- 0.4.0 · visual do plugin 0.7.26–0.7.27: branco e preto, letra Inter (vem com a app, funciona sem rede), cantos de 4 px.
+   O vermelho de «não cumpre», o verde de «cumpre» e o amarelo de «inconclusiva» mantêm-se, porque têm significado. ---- */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(../fontes/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(../fontes/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(../fontes/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(../fontes/inter-latin-700-normal.woff2) format('woff2')}
+:root,:root[data-theme="light"]{
+  --paper:#ffffff; --paper-raised:#ffffff; --canvas-bg:#f6f6f6;
+  --ink:#000000; --ink-soft:#555555; --line:#e3e3e3; --line-strong:#bdbdbd;
+  --blueprint:#000000; --blueprint-soft:#f2f2f2;
+  --stamp:#c0281b; --stamp-soft:#fbe8e6; --ok:#2f6b3f; --ok-soft:#e5f0e7;
+  --frame:#111111; --desk:#f2f2f2;
+  --font-sans:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --cf-raio:4px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111111; --paper-raised:#111111; --canvas-bg:#1a1a1a;
+    --ink:#f2f2f2; --ink-soft:#a8a8a8; --line:#2a2a2a; --line-strong:#4a4a4a;
+    --blueprint:#f2f2f2; --blueprint-soft:#1f1f1f;
+    --stamp:#ef6b5b; --stamp-soft:#3a1d19; --ok:#7fbf8c; --ok-soft:#1b2a1e;
+    --frame:#000000; --desk:#0a0a0a;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111111; --paper-raised:#111111; --canvas-bg:#1a1a1a;
+  --ink:#f2f2f2; --ink-soft:#a8a8a8; --line:#2a2a2a; --line-strong:#4a4a4a;
+  --blueprint:#f2f2f2; --blueprint-soft:#1f1f1f;
+  --stamp:#ef6b5b; --stamp-soft:#3a1d19; --ok:#7fbf8c; --ok-soft:#1b2a1e;
+  --frame:#000000; --desk:#0a0a0a;
+}
+body{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+.appbar h2{font-weight:700;letter-spacing:-.02em}
+.btn,.card,.seg,.filter .chipb,.chipb,.search input,.sheet input,.sheet select,.sheet textarea,.plan{border-radius:var(--cf-raio)}
+.seg{overflow:hidden}
+.pill{border-radius:3px}
+.brand{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-sans);font-size:12px;font-weight:700;letter-spacing:0;color:var(--ink)}
+.cf-logo{width:16px;height:19px;display:block;color:var(--ink)}
+.cf-sq{display:inline-block;width:8px;height:8px;background:var(--ink);margin-right:6px;vertical-align:0}
+details.det>summary{list-style:none;cursor:pointer}
+details.det>summary::-webkit-details-marker{display:none}
+details.det[open]>summary .ext{transform:rotate(90deg)}
+details.det .ext{display:inline-block;transition:transform .15s}

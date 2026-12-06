@@ -27,9 +27,9 @@ export function plantaLote(lote, { largura = 340, altura = 240 } = {}) {
     <path d="${caminho(lote.eixos, false)}" fill="none" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="6 3"/>
     <path d="${caminho(lote.edificios)}" fill="var(--line)" fill-opacity=".55" stroke="var(--line-strong)" stroke-width=".8"/>
     ${zonas.map(e => `<path d="${caminho(e.rings)}" fill="${vistos.get(e.camada)}" fill-opacity=".06" stroke="${vistos.get(e.camada)}" stroke-width="1.2" stroke-dasharray="5 3"><title>${esc(e.camada)} · ${esc(e.valor)}</title></path>`).join('')}
-    <path d="${caminho(lote.lote.rings)}" fill="var(--blueprint)" fill-opacity=".16" stroke="var(--blueprint)" stroke-width="2"/>
-    <g transform="translate(${largura - 18} 22)"><path d="M0 -10 L4.5 4 L0 0.5 L-4.5 4Z" fill="var(--ink)"/><text y="15" font-family="IBM Plex Mono,monospace" font-size="8" fill="var(--ink)" text-anchor="middle">N</text></g>
-    <g transform="translate(10 ${altura - 12})"><path d="M0 0 H${bpx.toFixed(1)}" stroke="var(--ink)" stroke-width="2"/><text x="${(bpx + 6).toFixed(1)}" y="3" font-family="IBM Plex Mono,monospace" font-size="8" fill="var(--ink)">${barra} m</text></g>
+    <path d="${caminho(lote.lote.rings)}" fill="var(--stamp)" fill-opacity=".22" stroke="var(--stamp)" stroke-width="1.6"/>
+    <g transform="translate(${largura - 18} 22)"><path d="M0 -10 L4.5 4 L0 0.5 L-4.5 4Z" fill="var(--ink)"/><text y="15" font-family="Inter,system-ui,sans-serif" font-size="8" fill="var(--ink)" text-anchor="middle">N</text></g>
+    <g transform="translate(10 ${altura - 12})"><path d="M0 0 H${bpx.toFixed(1)}" stroke="var(--ink)" stroke-width="2"/><text x="${(bpx + 6).toFixed(1)}" y="3" font-family="Inter,system-ui,sans-serif" font-size="8" fill="var(--ink)">${barra} m</text></g>
   </svg>`;
 }
 
