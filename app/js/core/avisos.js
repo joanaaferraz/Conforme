@@ -7,6 +7,7 @@
 // publicar um aviso válido). O ntfy guarda as mensagens 12 horas; o plugin junta-as ao ficheiro do projeto
 // (campo «avisos»), que fica no GitHub, e a app guarda-as no telemóvel. Ver schema/conforme-avisos.md.
 import { AVISOS, APP_URL } from '../config.js';
+import { limparLista as limparAnexos } from './anexos.js';
 
 const b64 = {
   de: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
@@ -31,6 +32,7 @@ export function limpar(a, codigo) {
     id: txt(a.id, 40), projeto: txt(a.projeto || codigo, 40), tipo, ref: tipo === 'resolvida' ? txt(a.ref, 40) : '',
     nivel: nivelValido(a.nivel), titulo: txt(a.titulo, 140), texto: txt(a.texto, 2000),
     autor: txt(a.autor, 60), origem: a.origem === 'revit' ? 'revit' : 'iphone', data: d.toISOString(),
+    anexos: tipo === 'aviso' ? limparAnexos(a.anexos) : [],
   };
 }
 

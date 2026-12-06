@@ -8,6 +8,7 @@ import { plantaLote, legendaZonas } from './core/planta.js';
 import { analisarLote, mediaFrente } from './core/lote.js';
 import * as remoto from './core/remoto.js';
 import * as avisos from './core/avisos.js';
+import * as anexos from './core/anexos.js';
 
 const S = { tab: 'projetos', projetos: [], proj: null, seg: 'resumo', filtro: 'todas', abertos: {}, legAbertos: {}, legQ: '',
   ligar: null, reportar: null, avFiltro: 'abertas', avAbertos: {}, q: '', procura: null, morada: null, consulta: null, uso: 'Habitação', interv: 'Alteração', dados: null };
@@ -28,6 +29,9 @@ const ICON = {
 };
 // logótipo do Conforme (caixa em perspectiva, como no plugin 0.7.26); a 16 px ou menos usa-se o quadrado
 const LOGO = '<svg class="cf-logo" viewBox="250 172 682 804" fill="none" stroke="currentColor" stroke-width="44" stroke-linejoin="miter" aria-hidden="true"><path d="M665 205 L900 325 L900 705 L487 943 L281 823 L281 443 Z M281 443 L487 562 L900 325"/></svg>';
+const ICON_FOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5 4 3.5L17 13l3 3"/></svg>';
+const ICON_PDF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 16.5h6"/></svg>';
+const ICON_CLIPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>';
 const LUPA = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>';
 
 function bar(titulo, eyebrow, voltar, direita = '') {
@@ -268,7 +272,16 @@ function vFicheiros() {
     <p class="note">Os projetos viajam cifrados com a tua senha; sem ela ninguém os consegue ler. Lê o QR Code dentro desta app (e não com a câmara do iPhone), porque a app instalada no ecrã principal e o Safari guardam os dados em sítios diferentes.</p>
     <div class="sec-title"><span>Com ficheiro</span></div>
     <div>${botaoAbrir('Abrir ficheiro .conforme.json', true)}</div>
-    <p class="note">O plugin grava também uma cópia em <b>OneDrive › Conforme › Telemóvel</b>, que podes abrir pela app Ficheiros. Um projeto aberto assim não se atualiza sozinho.</p>`;
+    <p class="note">O plugin grava também uma cópia em <b>OneDrive › Conforme › Telemóvel</b>, que podes abrir pela app Ficheiros. Um projeto aberto assim não se atualiza sozinho.</p>
+    ${blocoChaveGh()}`;
+}
+function blocoChaveGh() {
+  const tem = !!chaveGh.ler();
+  return `<div class="sec-title"><span>Anexos dos avisos</span><span>${tem ? 'GitHub' : 'ntfy · 3 h'}</span></div>
+    <div class="card" style="padding:12px">${tem
+      ? `<p class="note" style="margin:0 0 10px">Este iPhone tem a chave do GitHub: as fotografias e os PDF que anexares ficam guardados no GitHub, cifrados, para sempre.</p><button class="btn ghost" data-chavegh="apagar">Retirar a chave deste iPhone</button>`
+      : `<p class="note" style="margin:0 0 10px">Sem chave, os anexos vão pelo serviço de notificações, que só os guarda 3 horas. O Revit guarda-os no GitHub se estiver aberto nesse tempo. Com a chave do GitHub (a mesma da «Ligação ao iPhone» no Revit, com «Contents: Read and write»), ficam guardados para sempre.</p>
+        <form id="fchavegh" style="display:grid;gap:8px"><input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_…" style="width:100%;font-size:16px;padding:12px;border:1px solid var(--line-strong);background:var(--paper-raised);color:var(--ink);border-radius:var(--cf-raio)"><button class="btn" type="submit">Guardar a chave neste iPhone</button></form>`}</div>`;
 }
 
 /* ---------- abrir ficheiros ---------- */
@@ -414,6 +427,8 @@ async function sincronizar() {
 const ICON_SINO = '<svg class="sino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/></svg>';
 const NOME_NIVEL = Object.fromEntries(avisos.NIVEIS);
 const PILL_NIVEL = { urgente: 'fail', importante: 'warn', info: 'info' };
+/* chave do GitHub deste aparelho (opcional): com ela, os anexos ficam guardados no GitHub para sempre */
+const chaveGh = { ler: () => { try { return localStorage.getItem('cf-gh-token') || ''; } catch { return ''; } }, gravar: v => { try { v ? localStorage.setItem('cf-gh-token', v) : localStorage.removeItem('cf-gh-token'); } catch { } } };
 const lidos = (() => { try { return new Set(JSON.parse(localStorage.getItem('cf-lidos') || '[]')); } catch { return new Set(); } })();
 function marcarLidos(ids) {
   let mudou = false; for (const i of ids) if (!lidos.has(i)) { lidos.add(i); mudou = true; }
@@ -433,6 +448,7 @@ function itemAviso(a, p) {
   return `<div class="av av-${a.nivel} ${a.resolvida ? 'av-ok' : ''} ${novo ? 'av-novo' : ''}" data-aviso="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${!!op}">
     <div class="av-top"><span class="av-t">${novo ? '<span class="av-dot" aria-label="nova"></span>' : ''}${esc(a.titulo || '(sem título)')}</span>${a.resolvida ? pill('ok', 'resolvida') : pill(PILL_NIVEL[a.nivel], NOME_NIVEL[a.nivel])}</div>
     ${a.texto ? `<div class="av-x ${op ? 'open' : ''}">${esc(a.texto)}</div>` : ''}
+    ${a.anexos && a.anexos.length ? `<div class="av-anexos">${a.anexos.map(x => `<button type="button" class="chipb anexo" data-anexo="${esc(x.id)}" data-avisoid="${esc(a.id)}" data-projeto="${esc(p.id)}">${anexos.eFoto(x) ? ICON_FOTO : ICON_PDF}<span>${esc(x.nome)}</span><small>${anexos.tamanhoTxt(x.tamanho)}</small></button>`).join('')}</div>` : ''}
     <div class="av-m">${esc(a.autor || 'sem nome')} · ${a.origem === 'revit' ? 'Revit' : 'iPhone'} · ${esc(quando(a.data))}${a.resolvida ? `<br>resolvida por ${esc(a.resolvida.autor || 'sem nome')} · ${esc(quando(a.resolvida.data))}` : ''}</div>
     ${op && !a.resolvida && p.remoto ? `<button class="btn ghost av-b" data-resolver="${esc(a.id)}" data-projeto="${esc(p.id)}">Marcar como resolvida</button>` : ''}</div>`;
 }
@@ -474,7 +490,7 @@ function blocoTelemovel(ps) {
 function abrirReportar(id) {
   const lig = S.projetos.filter(p => p.remoto && p.remoto.chave);
   if (!lig.length) { toast('Liga primeiro um projeto pelo QR Code.'); return; }
-  S.reportar = { proj: (lig.find(p => p.id === id) || (S.proj && lig.find(p => p.id === S.proj)) || lig[0]).id, nivel: 'importante', titulo: '', texto: '', nome: lerNome(), senha: false, erro: '', ocupado: false };
+  S.reportar = { proj: (lig.find(p => p.id === id) || (S.proj && lig.find(p => p.id === S.proj)) || lig[0]).id, nivel: 'importante', titulo: '', texto: '', nome: lerNome(), senha: false, erro: '', ocupado: false, anexos: [], progresso: '' };
   pintarReportar();
 }
 function fecharReportar() { if (!S.reportar) return; S.reportar = null; if (!S.ligar) { modal().hidden = true; modal().innerHTML = ''; } }
@@ -497,12 +513,27 @@ function pintarReportar() {
     <span class="lbl">GRAVIDADE</span><div class="niveis">${avisos.NIVEIS.map(([k, l]) => `<button type="button" class="chipb nv-${k} ${R.nivel === k ? 'on' : ''}" data-nivel="${k}" aria-pressed="${R.nivel === k}">${l}</button>`).join('')}</div>
     <label class="lbl" for="repTit">ASSUNTO</label><input type="text" id="repTit" maxlength="140" placeholder="ex. Fissura na parede da escada" value="${esc(R.titulo)}">
     <label class="lbl" for="repTxt">DESCRIÇÃO</label><textarea id="repTxt" rows="4" maxlength="1500" placeholder="O que se passa, onde, e o que é preciso fazer">${esc(R.texto)}</textarea>
+    <span class="lbl">ANEXOS</span>
+    ${R.anexos.length ? `<div class="rep-anexos">${R.anexos.map((f, i) => `<div class="rep-anexo">${f.tipo === 'application/pdf' ? ICON_PDF : ICON_FOTO}<span class="n">${esc(f.nome)}</span><small>${anexos.tamanhoTxt(f.bytes.length)}</small><button type="button" class="chipb" data-tirar="${i}" aria-label="Retirar ${esc(f.nome)}">✕</button></div>`).join('')}</div>` : ''}
+    ${R.anexos.length < anexos.ANEXOS.maximo ? `<label class="btn ghost file-in rep-anexar">${ICON_CLIPE}<span>${R.aPreparar ? 'A preparar…' : 'Anexar fotografia ou PDF'}</span><input type="file" id="repAnexo" accept="image/*,application/pdf" multiple hidden></label>` : ''}
+    <p class="note" style="margin-top:6px">Até ${anexos.ANEXOS.maximo} ficheiros, cifrados com a senha do projeto. As fotografias são reduzidas antes de seguir. ${chaveGh.ler() ? 'Ficam guardados no GitHub.' : 'Sem a chave do GitHub neste iPhone (em Ficheiros), ficam 3 horas no serviço de notificações, até o Revit os guardar.'}</p>
     <label class="lbl" for="repNome">O TEU NOME</label><input type="text" id="repNome" maxlength="60" autocomplete="name" placeholder="para os outros saberem quem reportou" value="${esc(R.nome)}">
     ${precisaSenha ? `<label class="lbl" for="repSenha">SENHA DO PROJETO</label><input type="password" id="repSenha" autocomplete="current-password" placeholder="só é pedida uma vez para enviar"><p class="note">Para enviar a partir deste telemóvel, escreve a senha do projeto uma vez.</p>` : ''}
     ${R.erro ? `<div class="err">${esc(R.erro)}</div>` : ''}
-    <div class="acoes"><button class="btn" type="submit" ${R.ocupado ? 'disabled' : ''}>${R.ocupado ? 'A enviar…' : 'Enviar a todos'}</button><button class="btn ghost" type="button" data-fechar="1">Cancelar</button></div></form></div>`;
+    <div class="acoes"><button class="btn" type="submit" ${R.ocupado ? 'disabled' : ''}>${R.ocupado ? esc(R.progresso || 'A enviar…') : 'Enviar a todos'}</button><button class="btn ghost" type="button" data-fechar="1">Cancelar</button></div></form></div>`;
 }
 document.addEventListener('change', e => { if (e.target.id === 'repProj' && S.reportar) { lerFormReportar(); S.reportar.erro = ''; pintarReportar(); } });
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'repAnexo' || !S.reportar) return;
+  const R = S.reportar, fs = [...e.target.files]; lerFormReportar();
+  if (!fs.length) return;
+  R.aPreparar = true; R.erro = ''; pintarReportar();
+  for (const f of fs) {
+    if (R.anexos.length >= anexos.ANEXOS.maximo) { R.erro = `No máximo ${anexos.ANEXOS.maximo} anexos por aviso.`; break; }
+    try { R.anexos.push(await anexos.preparar(f)); } catch (x) { R.erro = x.message; }
+  }
+  R.aPreparar = false; if (S.reportar === R) pintarReportar();
+});
 
 const podeCifrar = p => !!(p && p.remoto && p.remoto.chave && p.remoto.chave.chave && p.remoto.chave.chave.usages && p.remoto.chave.chave.usages.includes('encrypt'));
 /** Chave do projeto que também serve para cifrar. Projetos ligados antes da 0.3.0 só guardaram a chave para ler: pede a senha uma vez. */
@@ -533,9 +564,17 @@ async function submeterReportar() {
   if (!R.titulo.trim()) { R.erro = 'Escreve o assunto.'; pintarReportar(); return; }
   if (!R.nome.trim()) { R.erro = 'Escreve o teu nome, para os outros saberem quem reportou.'; pintarReportar(); return; }
   try { localStorage.setItem('cf-nome', R.nome.trim()); } catch { }
-  const aviso = { id: avisos.novoId(), projeto: p.remoto.codigo, tipo: 'aviso', nivel: R.nivel, titulo: R.titulo.trim(), texto: R.texto.trim(), autor: R.nome.trim(), origem: 'iphone', data: new Date().toISOString() };
-  R.ocupado = true; R.erro = ''; pintarReportar();
+  const aviso = { id: avisos.novoId(), projeto: p.remoto.codigo, tipo: 'aviso', nivel: R.nivel, titulo: R.titulo.trim(), texto: R.texto.trim(), autor: R.nome.trim(), origem: 'iphone', data: new Date().toISOString(), anexos: [] };
+  R.ocupado = true; R.erro = ''; R.progresso = ''; pintarReportar();
   try {
+    if (R.anexos.length) {
+      const chave = await chaveParaEnviar(p, senha), token = chaveGh.ler();
+      for (let i = 0; i < R.anexos.length; i++) {
+        R.progresso = `A enviar anexo ${i + 1} de ${R.anexos.length}…`; pintarReportar();
+        aviso.anexos.push(await anexos.enviar(R.anexos[i], { chave: chave.chave, codigo: p.remoto.codigo, local: p.remoto.local, token }));
+      }
+      R.progresso = 'A enviar…'; pintarReportar();
+    }
     await enviarAviso(p, aviso, senha);
     marcarLidos([aviso.id]); fecharReportar();
     toast(`Notificação enviada a todos os que têm «${p.nome}»`); render(true);
@@ -596,6 +635,26 @@ async function sincronizarAvisos() {
   if (!S.ligar && !S.reportar && !aEscrever) render(true); else tabs();
 }
 
+/* ---------- ver um anexo (foto no ecrã, PDF no visualizador do iPhone) ---------- */
+const anexosAbertos = new Map(); // id → URL do Blob já decifrado
+function visor() { let v = $('#visor'); if (!v) { v = document.createElement('div'); v.id = 'visor'; v.className = 'modal visor'; v.hidden = true; document.body.appendChild(v); } return v; }
+function fecharVisor() { const v = visor(); v.hidden = true; v.innerHTML = ''; }
+async function abrirAnexo(projId, avisoId, anexoId) {
+  const p = S.projetos.find(x => x.id === projId); if (!p || !p.remoto) return;
+  const av = avisos.juntar(p.avisos).find(a => a.id === avisoId), a = av && (av.anexos || []).find(x => x.id === anexoId); if (!a) return;
+  const v = visor(), foto = anexos.eFoto(a);
+  const pinta = (corpo, url) => { v.hidden = false; v.innerHTML = `<div class="sheet visor-s" role="dialog" aria-modal="true" aria-label="${esc(a.nome)}"><div class="visor-top"><span class="visor-n">${esc(a.nome)}</span><button class="chipb" data-fecharvisor="1">Fechar</button></div>${corpo}${url ? `<div class="acoes"><a class="btn" href="${url}" target="_blank" rel="noopener" download="${esc(a.nome)}">${foto ? 'Abrir ou guardar a fotografia' : 'Abrir o PDF'}</a></div>` : ''}</div>`; };
+  let url = anexosAbertos.get(a.id);
+  if (!url) {
+    pinta('<p class="note"><span class="spin"></span> A descarregar e a decifrar…</p>');
+    try {
+      const blob = await anexos.obter(a, { chave: p.remoto.chave.chave, codigo: p.remoto.codigo, local: p.remoto.local });
+      url = URL.createObjectURL(blob); anexosAbertos.set(a.id, url);
+    } catch (x) { pinta(`<div class="err">${esc(x.message || x)}</div>`); return; }
+  }
+  pinta(foto ? `<img class="visor-img" src="${url}" alt="${esc(a.nome)}">` : `<p class="note">PDF · ${anexos.tamanhoTxt(a.tamanho)}. Abre-se no visualizador do iPhone, onde o podes guardar ou partilhar.</p>`, url);
+}
+
 /* ---------- render + eventos ---------- */
 function render(manterScroll) {
   tabs();
@@ -605,7 +664,7 @@ function render(manterScroll) {
   c.scrollTop = manterScroll ? st : 0;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar]');
+  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar],[data-anexo],[data-tirar],[data-chavegh],[data-fecharvisor]');
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (S.tab === d.tab && d.tab === 'projetos') S.proj = null; S.tab = d.tab; render(); return; }
@@ -624,6 +683,10 @@ document.addEventListener('click', async e => {
   if (d.nivel) { lerFormReportar(); S.reportar.nivel = d.nivel; pintarReportar(); return; }
   if (d.resolver) { resolverAviso(d.resolver, d.projeto); return; }
   if (d.aviso) { const k = d.aviso; S.avAbertos[k] = !S.avAbertos[k]; marcarLidos([k]); render(true); return; }
+  if (d.anexo) { abrirAnexo(d.projeto, d.avisoid, d.anexo); return; }
+  if (d.tirar != null && S.reportar) { lerFormReportar(); S.reportar.anexos.splice(+d.tirar, 1); S.reportar.erro = ''; pintarReportar(); return; }
+  if (d.chavegh === 'apagar') { if (confirm('Retirar a chave do GitHub deste iPhone? Os anexos novos passam a ir pelo serviço de notificações.')) { chaveGh.gravar(''); render(true); } return; }
+  if (d.fecharvisor) { fecharVisor(); return; }
   if (d.copiar) { try { await navigator.clipboard.writeText(d.copiar); toast('Copiado. Cola-o na app ntfy, em «+».'); } catch { prompt('Copia o nome do tópico:', d.copiar); } return; }
   if (d.avfiltro) { S.avFiltro = d.avfiltro; render(true); return; }
   if (d.lidas) { marcarLidos(S.projetos.flatMap(p => avisos.juntar(p.avisos).map(a => a.id))); render(true); return; }
@@ -632,6 +695,14 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-abre],[data-aviso]')) { e.preventDefault(); e.target.click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.file-in .btn')) { e.preventDefault(); e.target.closest('label').querySelector('input').click(); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'fchavegh') return;
+  e.preventDefault();
+  const v = ($('#ghToken').value || '').trim(); if (!v) return;
+  const p = S.projetos.find(x => x.remoto);
+  try { await anexos.testarChave(v, p ? p.remoto.local : remoto.localDe('')); chaveGh.gravar(v); toast('Chave guardada neste iPhone'); render(true); }
+  catch (x) { toast('Não ficou guardada: ' + (x.message || x)); }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'fligar') { e.preventDefault(); submeterLigar(); return; } if (e.target.id === 'freportar') { e.preventDefault(); submeterReportar(); return; } if (e.target.id === 'fq') { e.preventDefault(); const v = $('#q').value.trim(); if (v.length >= 3) { $('#q').blur(); pesquisar(v); } } });
 document.addEventListener('toggle', e => { const el = e.target; if (el.matches && el.matches('details[data-lg]') && S.legAbertos[el.dataset.lg] !== el.open) { S.legAbertos[el.dataset.lg] = el.open; render(true); } }, true);
