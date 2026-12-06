@@ -39,3 +39,19 @@ O campo `avisos` do ficheiro do projeto é a lista destas mensagens já decifrad
 - Cada aviso novo (não as marcações «resolvida») manda também um alerta **em claro mas genérico** para o tópico `cf-<código>-iphone`, publicado em JSON na raiz do ntfy:
   `{topic, title:'Conforme', message:'Notificação URGENTE|importante|informativa nova num projeto…', priority:5|4|3, tags, click:<endereço da app>}`.
   Não leva o nome do projeto, o assunto nem o texto. Quem quiser que o iPhone toque subscreve esse tópico na app gratuita ntfy.
+
+## Anexos: fotografias e PDF (app 0.5.0, plugin 0.7.29)
+
+Um aviso pode levar até 4 anexos (fotografias, reduzidas a 2048 px em JPEG, ou PDF), até 10 MB cada. Cada ficheiro é cifrado com a chave do projeto (AES-GCM, `iv` próprio) antes de sair do aparelho. O aviso leva a descrição:
+
+```json
+"anexos": [{ "id": "<12 caracteres>", "nome": "IMG_0001.jpg", "tipo": "image/jpeg | application/pdf", "tamanho": 26962,
+             "iv": "<12 bytes, base64>", "gh": true, "url": "https://ntfy.sh/file/… (só se foi pelo ntfy)" }]
+```
+
+Onde fica o ficheiro cifrado:
+
+- **Com a chave do GitHub no aparelho** (`gh: true`): ramo do projeto (por omissão `dados`), em `<pasta>/<código>-anexos/<id>.bin`. Fica para sempre.
+- **Sem chave**: `PUT https://ntfy.sh/cf-<código>-anexos?filename=<id>.bin` e o aviso leva o `url` devolvido. O ntfy.sh só guarda ficheiros **3 horas** (até 15 MB). O plugin (0.7.29), com o Revit aberto, copia-os nesse tempo para o mesmo caminho do GitHub.
+
+Para abrir, tenta-se `raw.githubusercontent.com/<repo>/<ramo>/<caminho>`, depois a API do GitHub (para os acabados de enviar) e, por fim, o `url` do ntfy.
