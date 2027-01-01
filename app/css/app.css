@@ -311,3 +311,31 @@ details.det .ext{display:inline-block;transition:transform .15s}
 .visor-n{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .visor-img{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;background:var(--canvas-bg);border-radius:var(--cf-raio)}
 a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+
+/* ---- 0.6.0 · plugin 0.7.46: verificações por resultado e tema, tabela de legislação nova ---- */
+.vg{border:1px solid var(--line);margin-top:-1px;background:var(--paper-raised)}
+.vg-h{width:100%;display:grid;grid-template-columns:12px 8px minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px;background:none;border:none;color:var(--ink);font-family:var(--font-sans);font-size:13.5px;text-align:left;cursor:pointer}
+.vg-h .dot{width:8px;height:8px;border-radius:50%}
+.vg .chev.on{transform:rotate(90deg)}
+.vg-t{display:flex;justify-content:space-between;gap:8px;padding:8px 12px 6px;border-top:1px solid var(--line);background:var(--paper);font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft)}
+.vg .check{border-top:1px solid var(--line);border-bottom:none}
+.check-r{font-size:12px;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}
+.check-x ul{margin:6px 0 0;padding-left:16px}
+.check-x.n{background:var(--paper);color:var(--ink-soft)}
+.check-n{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
+img.sw{object-fit:contain;background:#fff}
+.layer-x{overflow-wrap:anywhere}
+.lg-item>a{color:inherit;text-decoration:none;display:block}
+.lg-dep{padding-left:44px}
+.lg-sg{padding:9px 12px 6px 32px;border-top:1px solid var(--line);font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);background:var(--paper-raised)}
+.lg-q{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-top:6px;font-size:11.5px;line-height:1.45}
+.lg-q>span:last-child{flex:1 1 150px;min-width:0}
+.lg-av{margin-top:4px;font-size:11px;line-height:1.45;color:var(--warn)}
+.lg-h{margin-top:6px;font-size:11px;line-height:1.5;color:var(--ink-soft);overflow-wrap:anywhere}
+.lg-h summary{cursor:pointer;padding:4px 0}
+.req-d>summary{list-style:none;cursor:pointer}
+.req-d>summary::-webkit-details-marker{display:none}
+.req-mais::after{content:'ver tudo';font-family:var(--font-mono);font-size:10.5px;color:var(--blueprint);text-decoration:underline}
+.req-d[open] .req-mais::after{content:'fechar'}
+.req-d[open]>.req-v{margin-top:6px}
+.row>.k{min-width:min-content;overflow-wrap:normal}

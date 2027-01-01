@@ -12,9 +12,9 @@
     "modelo": { "type": "string", "description": "Nome do ficheiro .rvt" },
     "exemplo": { "type": "boolean" },
     "enquadramento": {
-      "type": "object", "description": "Respostas do 01 Enquadramento do painel",
+      "type": "object", "description": "Respostas do 01 Enquadramento do painel. Desde o plugin 0.7.40, «-» é um campo por indicar",
       "properties": { "morada": {"type": "string"}, "cp": {"type": "string"}, "localidade": {"type": "string"}, "freguesia": {"type": "string"},
-        "uso": {"type": "string"}, "intervencao": {"type": "string"}, "natureza": {"type": "string"}, "proc": {"type": "string"}, "pedido": {"type": "string"}, "tipoHab": {"type": "string"} }
+        "uso": {"type": "string"}, "uso2": {"type": "string"}, "regimeUtilizacao": {"type": "string"}, "tipoInt": {"type": "string"}, "faseP": {"type": "string"}, "fase": {"type": "string"}, "intervencao": {"type": "string"}, "natureza": {"type": "string"}, "proc": {"type": "string"}, "pedido": {"type": "string"}, "tipoHab": {"type": "string"} }
     },
     "lote": {
       "type": ["object", "null"], "description": "Lote lido no LXi pelo plugin (ui/lxlote.js), tal como fica no painel",
@@ -24,7 +24,11 @@
         "edificios": {"type": "array"}, "eixos": {"type": "array"},
         "elementos": {"type": "array", "items": {"type": "object", "properties": {
           "servico": {"type": "string"}, "camada": {"type": "string"}, "valor": {"type": "string"}, "artigos": {"type": "string"},
-          "rings": {"type": ["array", "null"]}, "incide": {"type": ["boolean", "null"]} }}},
+          "rings": {"type": ["array", "null"]}, "incide": {"type": ["boolean", "null"]},
+          "paths": {"type": ["array", "null"], "description": "plugin 0.7.35 · linhas, quando o elemento não tem mancha"},
+          "at": {"type": "object", "description": "plugin 0.7.35 · atributos do LXi (INFOPDM, CONDICIONA, LEGISLACAO, ENTIDADE…)", "additionalProperties": {"type": "string"}},
+          "leg": {"type": ["object", "null"], "description": "plugin 0.7.35 · classe da legenda oficial do LXi", "properties": {"rotulo": {"type": "string"}, "img": {"type": "string"}, "fill": {"type": "string"}, "stroke": {"type": "string"}, "padrao": {"type": "boolean"}}} }}},
+        "legenda": {"type": "integer", "description": "plugin 0.7.35 · n.º de camadas com legenda lida"},
         "vizinhos": {"type": "array", "description": "plugin 0.7.26 · camada «Edifícios LN» até 75 m do lote", "items": {"type": "object", "properties": {
           "morada": {"type": "string"}, "cod": {"type": "string"}, "npav": {"type": "number"}, "ln": {"type": "string"}, "c": {"type": "array", "items": {"type": "number"}}, "incide": {"type": "boolean"} }}},
         "ruas": {"type": "array", "description": "plugin 0.7.26 · eixos de via com o nome da rua", "items": {"type": "object", "properties": {"nome": {"type": "string"}, "paths": {"type": "array"}}}},

@@ -16,21 +16,31 @@ export function plantaLote(lote, { largura = 340, altura = 240 } = {}) {
   const linha = r => 'M' + r.map(P).join('L');
   const caminho = (rings, fechar = true) => (rings || []).filter(r => Array.isArray(r) && r.length > 1).map(fechar ? anel : linha).join('');
 
-  const cores = ['#a8402f', '#1e4b6e', '#8a6414', '#3d7ea6', '#5c7a5c', '#7a6a9a', '#9a5a7a'];
   const zonas = (lote.elementos || []).filter(e => Array.isArray(e.rings) && e.rings.length);
-  const vistos = new Map();
-  zonas.forEach(e => { if (!vistos.has(e.camada)) vistos.set(e.camada, cores[vistos.size % cores.length]); });
+  const linhas = (lote.elementos || []).filter(e => !(Array.isArray(e.rings) && e.rings.length) && Array.isArray(e.paths) && e.paths.length); // plugin 0.7.35
+  const vistos = legendaZonas(lote);
+  const titulo = e => `<title>${esc(e.camada)} · ${esc(e.valor)}</title>`;
+  const zona = e => { const L = corLXi(e); const c = (L && L.fill) || (L && L.stroke) || vistos.get(e.camada);
+    return `<path d="${caminho(e.rings)}" fill="${c}" fill-opacity="${L && L.fill ? '.28' : '.06'}" stroke="${(L && L.stroke) || c}" stroke-width="1.2" stroke-dasharray="5 3">${titulo(e)}</path>`; };
 
   const barra = Math.max(5, Math.round(20 / 5) * 5), bpx = barra * s; // escala gráfica de 20 m
   return `<svg viewBox="0 0 ${largura} ${altura}" role="img" aria-label="Planta diagramática do lote">
     <rect width="${largura}" height="${altura}" fill="var(--canvas-bg)"/>
     <path d="${caminho(lote.eixos, false)}" fill="none" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="6 3"/>
     <path d="${caminho(lote.edificios)}" fill="var(--line)" fill-opacity=".55" stroke="var(--line-strong)" stroke-width=".8"/>
-    ${zonas.map(e => `<path d="${caminho(e.rings)}" fill="${vistos.get(e.camada)}" fill-opacity=".06" stroke="${vistos.get(e.camada)}" stroke-width="1.2" stroke-dasharray="5 3"><title>${esc(e.camada)} · ${esc(e.valor)}</title></path>`).join('')}
+${zonas.map(zona).join('')}
+    ${linhas.map(e => `<path d="${caminho(e.paths, false)}" fill="none" stroke="${(corLXi(e) || {}).stroke || 'var(--line-strong)'}" stroke-width="1.6">${titulo(e)}</path>`).join('')}
     <path d="${caminho(lote.lote.rings)}" fill="var(--stamp)" fill-opacity=".22" stroke="var(--stamp)" stroke-width="1.6"/>
     <g transform="translate(${largura - 18} 22)"><path d="M0 -10 L4.5 4 L0 0.5 L-4.5 4Z" fill="var(--ink)"/><text y="15" font-family="Inter,system-ui,sans-serif" font-size="8" fill="var(--ink)" text-anchor="middle">N</text></g>
     <g transform="translate(10 ${altura - 12})"><path d="M0 0 H${bpx.toFixed(1)}" stroke="var(--ink)" stroke-width="2"/><text x="${(bpx + 6).toFixed(1)}" y="3" font-family="Inter,system-ui,sans-serif" font-size="8" fill="var(--ink)">${barra} m</text></g>
   </svg>`;
+}
+
+/** Cores da legenda oficial do LXi, que o plugin lê desde a 0.7.35 (e.leg); null nas leituras anteriores. */
+function corLXi(e) {
+  const ok = c => (typeof c === 'string' && /^rgb\(\d{1,3}, ?\d{1,3}, ?\d{1,3}\)$/.test(c) ? c : ''), L = e.leg || {};
+  const fill = ok(L.fill), stroke = ok(L.stroke);
+  return fill || stroke ? { fill, stroke } : null;
 }
 
 export function legendaZonas(lote) {

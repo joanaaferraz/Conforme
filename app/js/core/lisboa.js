@@ -111,11 +111,19 @@ export async function consultarPonto(lat, lon, { signal, onPasso } = {}) {
   return { elementos, falhas };
 }
 
+const amostraLegenda = e => { const i = e.leg && e.leg.img; return typeof i === 'string' && /^data:image\/(png|gif|jpeg);base64,[A-Za-z0-9+/=]+$/.test(i) ? i : ''; };
+function infoLXi(e) {
+  const at = e.at && typeof e.at === 'object' ? e.at : {}, igual = t => String(t).trim().toLowerCase() === String(e.valor || '').trim().toLowerCase();
+  return [['Classe no PDM', at.INFOPDM], ['Condiciona', at.CONDICIONA], ['Legislação', at.LEGISLACAO], ['Entidade a consultar', at.ENTIDADE]].filter(([, v]) => v && String(v).trim() && !igual(v)).map(([k, v]) => [k, String(v)]);
+}
+
 /** Elementos do lote lidos pelo plugin no LXi (ficheiro .conforme.json) no mesmo formato da consulta. */
 export function elementosDoLote(lote) {
   if (!lote || !Array.isArray(lote.elementos)) return [];
   const vistos = new Set();
   return lote.elementos.filter(e => { const k = e.camada + '|' + e.valor; if (vistos.has(k)) return false; vistos.add(k); return true; })
-    .map(e => ({ camada: e.camada, tipo: e.servico || 'PDM', nome: e.camada, valor: e.valor, artigos: e.artigos || '', incide: e.incide === true, fonte: 'LXi · lido pelo plugin' }))
+    .map(e => ({ camada: e.camada, tipo: e.servico || 'PDM', nome: e.camada, valor: e.valor, artigos: e.artigos || '', incide: e.incide === true, fonte: 'LXi · lido pelo plugin',
+      // plugin 0.7.35: amostra da legenda oficial do LXi e atributos da camada
+      amostra: amostraLegenda(e), info: infoLXi(e) }))
     .sort((a, b) => b.incide - a.incide);
 }
