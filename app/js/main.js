@@ -88,7 +88,7 @@ function vProjeto() {
   const e = p.enquadramento, c = contagem(p);
   if (S.seg === 'resumo') {
     const linhas = [['Morada', [e.morada, e.cp, e.localidade].filter(Boolean).join(', ')], ['Freguesia', e.freguesia], ['Uso', e.uso], ['Intervenção', [e.intervencao, e.natureza].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')], ['Procedimento', e.procedimento], ['Pedido', e.pedido]].filter(x => x[1]);
-    h += `<div class="card">${linhas.map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('') || '<div class="row"><span class="k">Enquadramento por preencher no plugin</span></div>'}</div>`;
+    h += `<div class="card">${linhas.map(([k, v]) => `<div class="row"><span class="k kf">${k}</span><span class="v">${esc(v)}</span></div>`).join('') || '<div class="row"><span class="k">Enquadramento por preencher no plugin</span></div>'}</div>`;
     if ((e.porIndicar || []).length) h += `<p class="note">Por indicar no 01 Enquadramento: ${esc(e.porIndicar.join(', '))}. O que depende destes campos fica a confirmar.</p>`;
     if (p.medicoes) h += `<div class="sec-title"><span>Modelo medido</span><span>${esc(p.modelo)}</span></div><div class="kpis">${kpi(p, 'Área de implantação', 'ÁREA DE IMPLANTAÇÃO')}${kpi(p, 'Área de construção', 'ÁREA DE CONSTRUÇÃO')}${kpi(p, 'Área útil', 'ÁREA ÚTIL')}${kpi(p, 'Altura da fachada', 'ALTURA DA FACHADA')}</div>`;
     h += `<div class="sec-title"><span>Verificação de normas</span></div>` + (p.verificacoes.length

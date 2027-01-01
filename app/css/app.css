@@ -338,4 +338,4 @@ img.sw{object-fit:contain;background:#fff}
 .req-mais::after{content:'ver tudo';font-family:var(--font-mono);font-size:10.5px;color:var(--blueprint);text-decoration:underline}
 .req-d[open] .req-mais::after{content:'fechar'}
 .req-d[open]>.req-v{margin-top:6px}
-.row>.k{min-width:min-content;overflow-wrap:normal}
+.row>.kf{flex-shrink:0}
