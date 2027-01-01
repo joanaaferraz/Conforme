@@ -7,15 +7,11 @@
 //  · zona de estacionamento do PDM (A–D) — a da maior parte do lote (RPDM, art. 74.º, n.º 3).
 // Só lê o que já vem no ficheiro: não consulta serviços.
 
+import { areaImplantacao } from './impacto.js';
+
 const N = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const aneis = x => (Array.isArray(x) && Array.isArray(x[0]) && typeof x[0][0] === 'number' ? [x] : (x || []));
 
-function area(rings) {
-  return Math.abs((rings || []).reduce((t, r) => {
-    let q = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; q += a[0] * b[1] - b[0] * a[1]; }
-    return t + q / 2;
-  }, 0));
-}
 function centroide(ring) {
   let a = 0, x = 0, y = 0;
   ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], f = p[0] * q[1] - q[0] * p[1]; a += f; x += (p[0] + q[0]) * f; y += (p[1] + q[1]) * f; });
@@ -60,7 +56,7 @@ export function analisarLote(L) {
   const zEl = incide.find(e => /zonamento acustico/.test(N(e.camada + ' ' + e.valor)));
   const zv = zEl ? N(zEl.camada + ' ' + zEl.valor) : '';
   const r = {
-    codigo: L.lote.codigo || '', rotulo: L.lote.rotulo || '', areaLote: Math.round(area(L.lote.rings) * 10) / 10,
+    codigo: L.lote.codigo || '', rotulo: L.lote.rotulo || '', areaLote: Math.round(areaImplantacao(L) * 10) / 10,
     data: L.data || '', lido: L.lido || '',
     qualificacao: qual ? qual.valor : '', tracado: ((qv.match(/tracado urbano ([a-d])\b/) || [])[1] || '').toUpperCase(),
     consolidado: /a consolidar/.test(qv) ? false : /consolidad/.test(qv) ? true : null,

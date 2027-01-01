@@ -42,18 +42,28 @@ export function aplicavel(leg, { uso = 'Habitação', interv = 'Alteração', el
   });
 }
 
+// regra do plugin que depende do lote → o que tem de aparecer nas camadas encontradas.
+// As outras usam a expressão da própria regra (loteRe), que é a que o plugin aplica ao lote lido no LXi.
+const NO_LOTE = { zep: /\bzep\b|zona especial de protec/, aeronautica: /aeronaut|aeroporto/, arqueologia: /arqueol/, estacionamento: /estacionamento/,
+  inundacoes: /inunda/, 'servidao-militar': /militar/ };
+function expressaoDoLote(r) {
+  if (NO_LOTE[r.id]) return NO_LOTE[r.id];
+  if (!r.loteRe) return null;
+  try { return new RegExp(r.loteRe); } catch { return null; }
+}
+/** Regras do plugin que uma camada do LXi traz ao projeto. */
+export function regrasDaCamada(regras, c) {
+  const t = chave(`${c.camada} ${c.valor}`);
+  return regras.filter(r => { const re = r.lote && expressaoDoLote(r); return !!re && re.test(t) && (r.id !== 'arqueologia' || /\biii\b/.test(t)); }); // a regra de arqueologia é só a do nível III
+}
+
 /** Requisitos do regras.json que se aplicam ao uso e às camadas encontradas no lote. */
 export function requisitos(regras, { uso = 'Habitação', elementos = [] } = {}) {
   const textoLote = textoDe(elementos);
-  // regra do plugin que depende do lote → o que tem de aparecer nas camadas encontradas.
-  // As outras usam a expressão da própria regra (loteRe), que é a que o plugin aplica ao lote lido no LXi.
-  const NO_LOTE = { zep: /\bzep\b|zona especial de protec/, aeronautica: /aeronaut|aeroporto/, arqueologia: /arqueol/, estacionamento: /estacionamento/,
-    inundacoes: /inunda/, 'servidao-militar': /militar/ };
   return regras.filter(r => {
     if (r.usos && !r.usos.includes(uso)) return false;
     if (!r.lote) return /RGEU|DL 163|SCIE/.test(r.artigo);
-    let re = NO_LOTE[r.id];
-    if (!re && r.loteRe) { try { re = new RegExp(r.loteRe); } catch { re = null; } }
+    const re = expressaoDoLote(r);
     return !!re && re.test(textoLote);
   });
 }

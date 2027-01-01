@@ -32,7 +32,8 @@ const PROJ = [['aaaaaaaaaaaaaaaaaaaa', 'Rua de São Bernardo 22'], ['bbbbbbbbbbb
   await ctx.route('https://fonts.**', r => r.abort());
   const p = await ctx.newPage();
   p.on('pageerror', e => console.log('ERRO PÁGINA', e.message));
-  const ver = async nome => { const r = await p.evaluate(() => { const W = document.documentElement.clientWidth, out = []; document.querySelectorAll('body *').forEach(el => { if (el.closest('.seg')) return; const b = el.getBoundingClientRect(); if (b.width && getComputedStyle(el).visibility !== 'hidden' && (b.right > W + 0.5 || b.left < -0.5)) out.push(el.tagName + '.' + el.className + ' ' + Math.round(b.left) + '..' + Math.round(b.right)); }); return { W, sw: document.documentElement.scrollWidth, out: out.slice(0, 5) }; }); console.log('layout', nome, r.out.length ? JSON.stringify(r) : 'ok'); };
+  const ver = async nome => { const r = await p.evaluate(() => { const W = document.documentElement.clientWidth, out = []; document.querySelectorAll('body *').forEach(el => { if (el.closest('.seg') || (el.closest('svg') && el.tagName !== 'svg')) return; // o desenho é cortado pelo próprio SVG
+ const b = el.getBoundingClientRect(); if (b.width && getComputedStyle(el).visibility !== 'hidden' && (b.right > W + 0.5 || b.left < -0.5)) out.push(el.tagName + '.' + el.className + ' ' + Math.round(b.left) + '..' + Math.round(b.right)); }); return { W, sw: document.documentElement.scrollWidth, out: out.slice(0, 5) }; }); console.log('layout', nome, r.out.length ? JSON.stringify(r) : 'ok'); };
   for (const [cod] of PROJ) {
     await p.goto('about:blank'); await p.goto('http://localhost:8123/#p=' + cod); await p.waitForTimeout(500);
     await p.fill('#ligSenha', SENHA); await p.click('#fligar button[type=submit]'); await p.waitForTimeout(800);

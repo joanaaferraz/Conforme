@@ -1,7 +1,7 @@
 // Configuração da app Conforme. Tudo o que depende de servidores externos está aqui,
 // para poder ser mudado sem mexer no resto (e para a app nativa usar o mesmo ficheiro).
 
-export const VERSAO_APP = '0.6.0';
+export const VERSAO_APP = '0.6.1';
 
 // Versão do plugin de onde vêm a legislação e as regras (ferramentas/atualizar-dados.js).
 export const PLUGIN_DADOS = '0.7.46';
