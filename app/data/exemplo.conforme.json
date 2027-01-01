@@ -233,7 +233,30 @@
     "camada": "Qualificação do espaço",
     "valor": "Espaço central e habitacional · traçado urbano A",
     "artigos": "RPDM, arts. 41.º a 46.º",
-    "rings": null,
+    "rings": [
+     [
+      [
+       -88200,
+       -106200
+      ],
+      [
+       -87700,
+       -106200
+      ],
+      [
+       -87700,
+       -105700
+      ],
+      [
+       -88200,
+       -105700
+      ],
+      [
+       -88200,
+       -106200
+      ]
+     ]
+    ],
     "incide": true
    },
    {
@@ -241,7 +264,30 @@
     "camada": "Zonamento acústico",
     "valor": "Zona mista",
     "artigos": "RPDM, art. 21.º",
-    "rings": null,
+    "rings": [
+     [
+      [
+       -88200,
+       -106200
+      ],
+      [
+       -87700,
+       -106200
+      ],
+      [
+       -87700,
+       -105700
+      ],
+      [
+       -88200,
+       -105700
+      ],
+      [
+       -88200,
+       -106200
+      ]
+     ]
+    ],
     "incide": true
    },
    {
@@ -280,7 +326,30 @@
     "camada": "Servidão aeronáutica",
     "valor": "Aeroporto Humberto Delgado",
     "artigos": "Planta de Condicionantes I",
-    "rings": null,
+    "rings": [
+     [
+      [
+       -88200,
+       -106200
+      ],
+      [
+       -87700,
+       -106200
+      ],
+      [
+       -87700,
+       -105700
+      ],
+      [
+       -88200,
+       -105700
+      ],
+      [
+       -88200,
+       -106200
+      ]
+     ]
+    ],
     "incide": true
    },
    {
@@ -350,7 +419,30 @@
     "camada": "Zonas de estacionamento",
     "valor": "Zona C",
     "artigos": "RPDM, art. 75.º e Anexo X",
-    "rings": null,
+    "rings": [
+     [
+      [
+       -88200,
+       -106200
+      ],
+      [
+       -87700,
+       -106200
+      ],
+      [
+       -87700,
+       -105700
+      ],
+      [
+       -88200,
+       -105700
+      ],
+      [
+       -88200,
+       -106200
+      ]
+     ]
+    ],
     "incide": true
    }
   ],

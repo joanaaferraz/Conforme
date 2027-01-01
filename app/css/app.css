@@ -339,3 +339,25 @@ img.sw{object-fit:contain;background:#fff}
 .req-d[open] .req-mais::after{content:'fechar'}
 .req-d[open]>.req-v{margin-top:6px}
 .row>.kf{flex-shrink:0}
+
+/* ---- 0.6.1 · camadas do LXi e impacto na implantação ---- */
+.plan-fixa{position:sticky;top:-14px;z-index:5}
+.plan-fixa .plan-cap{align-items:center}
+.plan-fixa .plan-cap>span{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.plan-fixa .plan-cap .chipb{flex-shrink:0}
+.cam{border-bottom:1px solid var(--line);background:var(--paper-raised)}
+.cam:last-child{border-bottom:none}
+.cam.on{background:var(--paper)}
+.cam-h{width:100%;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 12px;background:none;border:none;color:var(--ink);font-family:var(--font-sans);font-size:13px;line-height:1.4;text-align:left;cursor:pointer}
+.cam-h .sw{width:14px;height:14px;margin-top:2px}
+.cam-n{min-width:0;overflow-wrap:anywhere}
+.cam-n b{font-weight:500}
+.cam-n small{display:block;font-size:11px;color:var(--ink-soft)}
+.cam-e{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.cam-q{font-family:var(--font-mono);font-size:12.5px;font-weight:600;white-space:nowrap}
+.cam-b{height:3px;margin:0 12px 10px 36px;background:var(--line)}
+.cam-b span{display:block;height:100%;background:var(--stamp)}
+.cam-x{padding:0 12px 12px 36px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.cam-x p{margin:0 0 6px}
+.cam-r{border-top:1px solid var(--line);padding:9px 0 4px}
+@media (max-height:700px){.plan-fixa svg{max-height:150px}}

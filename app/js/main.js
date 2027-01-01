@@ -7,11 +7,12 @@ import { procurarMorada, consultarPonto, elementosDoLote } from './core/lisboa.j
 import { plantaLote, legendaZonas } from './core/planta.js';
 import { agruparVerificacoes, resumo, separarNota } from './core/verificacoes.js';
 import { analisarLote, mediaFrente } from './core/lote.js';
+import { TEMAS, alcance, impactoNaImplantacao } from './core/impacto.js';
 import * as remoto from './core/remoto.js';
 import * as avisos from './core/avisos.js';
 import * as anexos from './core/anexos.js';
 
-const S = { tab: 'projetos', projetos: [], proj: null, seg: 'resumo', filtro: 'todas', abertos: {}, legAbertos: {}, legQ: '',
+const S = { tab: 'projetos', projetos: [], proj: null, seg: 'resumo', filtro: 'todas', abertos: {}, legAbertos: {}, camada: null, temaLote: 'tudo', legQ: '',
   ligar: null, reportar: null, avFiltro: 'abertas', avAbertos: {}, q: '', procura: null, morada: null, consulta: null, uso: 'Habitação', interv: 'Alteração', dados: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,10 +102,7 @@ function vProjeto() {
   }
   if (S.seg === 'lote') {
     if (!p.lote) return h + `<p class="note">O plugin ainda não leu o lote no LXi. No Revit: separador CONFORME › «Dados do lote (LXi)», e depois envia de novo para o telemóvel.</p>`;
-    const els = elementosDoLote(p.lote), cores = legendaZonas(p.lote);
-    h += `<div class="plan">${plantaLote(p.lote)}<div class="plan-cap"><span>Planta diagramática · lote + 15 m</span><span>${esc(p.lote.data || '')}</span></div></div>
-      ${analiseLote(p.lote)}
-      <div class="sec-title"><span>Condicionantes</span><span>${els.length}</span></div>${listaElementos(els, cores)}`;
+    h += camadasLote(p) + analiseLote(p.lote);
   }
   if (S.seg === 'verif') {
     if (!p.verificacoes.length) return h + `<p class="note">Sem verificações neste ficheiro.</p>`;
@@ -185,6 +183,42 @@ function analiseLote(L) {
     if (a.frente.length) h += `<details class="card det"><summary class="row"><span class="k">Ver os ${a.frente.length} edifícios da frente</span><span class="ext">›</span></summary>${a.frente.map(f => row(esc(f.morada || '—'), nPisos(f.pisos))).join('')}</details>`;
   }
   return h;
+}
+/* ---------- Camadas do LXi e impacto na implantação ---------- */
+const ESTADO_V = { fail: ['fail', 'não cumpre'], warn: ['warn', 'inconclusiva'], ok: ['ok', 'cumpre'], skip: ['mute', 'não verificada'] };
+function camadasLote(p) {
+  const L = p.lote, { area, camadas } = impactoNaImplantacao(L, S.dados.regras, p.verificacoes);
+  if (!camadas.length) return `<div class="plan">${plantaLote(L)}</div><div class="err">A leitura do lote neste projeto não traz nenhuma camada do LXi. No Revit, separador CONFORME › «Dados do lote (LXi)»: espera que a leitura acabe (pode demorar uns minutos) e carrega em «Telemóvel».</div>`;
+  if (!camadas.some(c => c.n === S.camada)) S.camada = null;
+  const sel = camadas.find(c => c.n === S.camada), inc = camadas.filter(c => c.incide), fora = camadas.filter(c => !c.incide);
+  const temas = TEMAS.filter(([k]) => camadas.some(c => c.tema === k)); if (!temas.some(([k]) => k === S.temaLote)) S.temaLote = 'tudo';
+  const passa = c => S.temaLote === 'tudo' || c.tema === S.temaLote;
+  const med = medicao(p, 'Área de implantação'), falham = inc.filter(c => c.regras.some(r => r.verificacao && r.verificacao.estado === 'fail')).length, comRegras = inc.filter(c => c.regras.length).length;
+  const ocultas = S.temaLote === 'tudo' ? camadas.filter(c => c.cobreTudo && c.tema !== 'ord').length : 0;
+  const oficial = camadas.some(c => c.oficial);
+  return `<div class="filter">${[['tudo', 'Todas'], ...temas].map(([k, l]) => `<button class="chipb ${S.temaLote === k ? 'on' : ''}" data-temalote="${k}">${l} · ${k === 'tudo' ? camadas.length : camadas.filter(c => c.tema === k).length}</button>`).join('')}</div>
+    <div class="plan plan-fixa">${plantaLote(L, { camadas, sel: S.camada, tema: S.temaLote })}<div class="plan-cap">${sel ? `<span><b>${esc(sel.nome)}</b><br>${esc(alcance(sel, area))}</span><button class="chipb" data-camada="${sel.n}">ver todas</button>` : '<span>Vermelho: edifício da morada. Toca numa mancha ou na lista para ver o que faz à implantação.</span>'}</div></div>
+    ${ocultas && !sel ? `<p class="note">${ocultas === 1 ? 'Uma camada cobre' : ocultas + ' camadas cobrem'} toda a área da planta e só ${ocultas === 1 ? 'aparece' : 'aparecem'} quando a escolhes.</p>` : ''}
+    ${oficial ? '' : '<p class="note">Cores provisórias: esta leitura não traz a legenda oficial do LXi, que o plugin lê desde a 0.7.35. Para a ter, no Revit: «Dados do lote (LXi)» e depois «Telemóvel».</p>'}
+    <div class="sec-title"><span>Impacto na implantação</span></div>
+    <div class="card"><div class="row"><span class="k">Implantação existente<small>edifício da morada no LXi</small></span><span class="v">${fmtNum(area, 1)} m²</span></div>
+      ${med && med.valor != null ? `<div class="row"><span class="k">Implantação no Revit<small>medida no modelo${med.provisorio ? ' · provisória' : ''}</small></span><span class="v">${fmtNum(med.valor, 1)} m²<small>${med.valor >= area ? '+' : '−'}${fmtNum(Math.abs(med.valor - area), 1)} m²</small></span></div>` : ''}
+      <div class="row"><span class="k">Camadas que incidem<small>${comRegras} com regras do Conforme${falham ? ` · ${falham} com verificações que não cumprem` : ''}</small></span><span class="v">${inc.length}</span></div></div>
+    <p class="note">As percentagens medem-se sobre o edifício existente no LXi. O modelo do Revit não está posicionado neste mapa, por isso uma ampliação pode entrar em zonas que aqui ficam fora.</p>
+    ${inc.some(passa) ? `<div class="sec-title"><span>Incidem na implantação</span><span>${inc.filter(passa).length}</span></div><div class="card">${inc.filter(passa).map(c => linhaCamada(c, area)).join('')}</div>` : ''}
+    ${fora.some(passa) ? `<div class="sec-title"><span>Na envolvente</span><span>${fora.filter(passa).length}</span></div><div class="card">${fora.filter(passa).map(c => linhaCamada(c, area)).join('')}</div>` : ''}`;
+}
+function linhaCamada(c, area) {
+  const op = S.camada === c.n, pc = c.quota == null ? '' : c.quota >= .995 ? '100 %' : c.quota < .01 ? '< 1 %' : Math.round(c.quota * 100) + ' %';
+  const estados = ['fail', 'warn'].filter(e => c.regras.some(r => r.verificacao && r.verificacao.estado === e));
+  return `<div class="cam ${op ? 'on' : ''}"><button class="cam-h" data-camada="${c.n}" aria-expanded="${op}">
+      ${c.amostra ? `<img class="sw" src="${esc(c.amostra)}" alt="">` : `<span class="sw" style="background:${c.fill || c.stroke}"></span>`}
+      <span class="cam-n"><b>${esc(c.nome)}</b>${c.camada !== c.nome ? `<small>${esc(c.camada)}</small>` : ''}${estados.length ? `<span class="cam-e">${estados.map(e => pill(...ESTADO_V[e])).join('')}</span>` : ''}</span>
+      <span class="cam-q">${c.incide ? pc || 'incide' : c.dist != null ? (c.dist < 1 ? '< 1 m' : `${Math.round(c.dist)} m`) : 'fora'}</span></button>
+    ${c.incide && c.quota != null ? `<div class="cam-b"><span style="width:${Math.max(1, Math.round(c.quota * 100))}%"></span></div>` : ''}
+    ${op ? `<div class="cam-x"><p>${esc(alcance(c, area))}</p>${c.info.map(([k, v]) => `<p><b>${esc(k)}:</b> ${esc(v)}</p>`).join('')}${c.artigos ? `<p><b>Regulamento:</b> ${esc(c.artigos)}</p>` : ''}
+      ${c.regras.map(r => { const v = r.verificacao; return `<div class="cam-r"><div class="req-t"><span>${esc(r.titulo)}</span>${v ? pill(...ESTADO_V[v.estado]) : pill('mute', 'sem resultado')}</div>${v && v.detalhe && v.estado !== 'skip' ? `<p>${esc(resumo(v))}</p>` : ''}${textoReq({ texto: r.texto })}<div class="req-s">${esc(r.artigo)}</div>${v ? `<button class="back" data-ververif="${r.indice}">ver a verificação ›</button>` : ''}</div>`; }).join('')}
+      ${c.incide && !c.regras.length ? '<p>O Conforme ainda não tem nenhuma regra automática para esta camada: confirma no regulamento o que ela condiciona.</p>' : ''}</div>` : ''}</div>`;
 }
 function listaElementos(els, cores = new Map()) {
   if (!els.length) return `<p class="note">Nenhuma camada encontrada.</p>`;
@@ -695,14 +729,19 @@ function render(manterScroll) {
   c.scrollTop = manterScroll ? st : 0;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-grupo],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar],[data-anexo],[data-tirar],[data-chavegh],[data-fecharvisor]');
+  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-grupo],[data-camada],[data-temalote],[data-ververif],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar],[data-anexo],[data-tirar],[data-chavegh],[data-fecharvisor]');
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (S.tab === d.tab && d.tab === 'projetos') S.proj = null; S.tab = d.tab; render(); return; }
-  if (d.proj) { S.tab = 'projetos'; S.proj = d.proj; S.seg = d.irseg || 'resumo'; S.abertos = {}; S.filtro = 'todas'; render(); return; }
+  if (d.proj) { S.tab = 'projetos'; S.proj = d.proj; S.seg = d.irseg || 'resumo'; S.abertos = {}; S.filtro = 'todas'; S.camada = null; S.temaLote = 'tudo'; render(); return; }
   if (d.seg) { S.seg = d.seg; render(); return; }
   if (d.voltar) { S.proj = null; render(); return; }
   if (d.filtro) { S.filtro = d.filtro; render(true); return; }
+  if (d.camada != null) { if (!(S.proj && S.seg === 'lote')) return; const n = +d.camada; S.camada = S.camada === n ? null : n; render(true);
+    // escolhida no desenho: leva à linha da lista; escolhida na lista: fica onde está (a planta acompanha)
+    if (S.camada != null && t.closest('svg')) { const l = $('.cam.on'); if (l) l.scrollIntoView({ block: 'center' }); } return; }
+  if (d.temalote) { S.temaLote = d.temalote; S.camada = null; render(true); return; }
+  if (d.ververif) { S.seg = 'verif'; S.filtro = 'todas'; const i = d.ververif, v = S.projetos.find(x => x.id === S.proj).verificacoes[+i]; S.abertos['v' + i] = true; S.abertos['g-' + v.estado] = true; render(); const el = $(`[data-abre="v${i}"]`); if (el) el.scrollIntoView({ block: 'center' }); return; }
   if (d.grupo) { S.abertos[d.grupo] = !d.aberto; if (S.filtro !== 'todas') S.filtro = 'todas'; render(true); return; }
   if (d.abre) { S.abertos[d.abre] = !S.abertos[d.abre]; render(true); return; }
   if (d.escolhe) { escolher(+d.escolhe); return; }
