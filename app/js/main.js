@@ -1,10 +1,11 @@
 // Interface da app Conforme. Toda a lógica está em js/core (sem interface), para poder ser reaproveitada numa app nativa.
-import { VERSAO_APP, SO_NO_LXI, LXI_URL, REMOTO, AVISOS } from './config.js';
+import { VERSAO_APP, PLUGIN_DADOS, SO_NO_LXI, LXI_URL, REMOTO, AVISOS } from './config.js';
 import { lerProjeto, medicao, fmtNum, FormatoInvalido } from './core/formato.js';
 import * as armazem from './core/armazem.js';
 import { carregar, aplicavel, requisitos, agrupar, USOS, INTERVENCOES } from './core/legislacao.js';
 import { procurarMorada, consultarPonto, elementosDoLote } from './core/lisboa.js';
 import { plantaLote, legendaZonas } from './core/planta.js';
+import { agruparVerificacoes, resumo, separarNota } from './core/verificacoes.js';
 import { analisarLote, mediaFrente } from './core/lote.js';
 import * as remoto from './core/remoto.js';
 import * as avisos from './core/avisos.js';
@@ -52,7 +53,7 @@ function contagem(p) { const c = k => p.verificacoes.filter(v => v.estado === k)
 function vProjetos() {
   bar('Projetos', 'CONFORME');
   if (!S.projetos.length) return `<div class="empty"><h3>Ainda não há projetos no telemóvel</h3>
-    <p>No Revit, carrega em <b>Conforme › Enviar para o telemóvel</b>. O plugin grava o projeto na pasta <b>OneDrive › Conforme › Telemóvel</b>. Depois abre-o aqui.</p>
+    <p>No Revit, carrega em <b>Telemóvel</b>, no separador <b>CONFORME</b>. O plugin grava o projeto na pasta <b>OneDrive › Conforme › Telemóvel</b>. Depois abre-o aqui.</p>
     <button class="btn" data-ligar="1">Ler QR Code do projeto</button><div style="height:8px"></div>${botaoAbrir('Abrir ficheiro .conforme.json', true)}<div style="height:8px"></div><button class="btn ghost" data-exemplo="1">Ver um projeto de exemplo</button></div>`;
   const novos = S.projetos.map(p => [p, resumoAvisos(p)]).filter(([, r]) => r.novos);
   const faixa = novos.length ? `<button class="alert-strip ${novos.some(([, r]) => r.urgentes) ? 'urg' : ''}" data-tab="avisos"><span class="alert-ic">${ICON.avisos}</span><span><b>${novos.reduce((t, [, r]) => t + r.novos, 0)} notificações novas</b><br>${esc(novos.slice(0, 3).map(([p]) => p.nome).join(' · '))}${novos.length > 3 ? ` e mais ${novos.length - 3}` : ''}</span><span class="ext">›</span></button>` : '';
@@ -63,6 +64,12 @@ function vProjetos() {
     + `<div style="margin-top:14px;display:grid;gap:8px"><button class="btn" data-ligar="1">Ler QR Code de outro projeto</button>${botaoAbrir('Abrir ficheiro .conforme.json', true)}</div>`;
 }
 function kpi(p, conceito, rotulo) { const r = medicao(p, conceito); return `<div class="kpi"><div class="l">${esc(rotulo)}</div><div class="n ${r && r.provisorio ? 'prov' : ''}">${r ? fmtNum(r.valor, r.casas) : '—'} <small>${esc(r ? r.unidade : '')}</small></div></div>`; }
+/** A versão do plugin que enviou o projeto é posterior à que a app acompanha? */
+function maisRecente(v) {
+  const a = (String(v || '').match(/\d+/g) || []).slice(0, 3).map(Number), b = PLUGIN_DADOS.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i];
+  return false;
+}
 function vProjeto() {
   const p = S.projetos.find(x => x.id === S.proj); if (!p) { S.proj = null; return vProjetos(); }
   bar(p.nome, '', 'Projetos');
@@ -80,18 +87,20 @@ function vProjeto() {
   if (S.seg === 'resumo' && ra.abertos) h += `<button class="alert-strip ${ra.urgAbertos ? 'urg' : ''}" data-seg="avisos"><span class="alert-ic">${ICON.avisos}</span><span><b>${ra.abertos} ${ra.abertos === 1 ? 'notificação por resolver' : 'notificações por resolver'}</b>${ra.novos ? ` · ${ra.novos} ${ra.novos === 1 ? 'nova' : 'novas'}` : ''}<br>${esc(ra.ultima ? ra.ultima.titulo : '')}</span><span class="ext">›</span></button>`;
   const e = p.enquadramento, c = contagem(p);
   if (S.seg === 'resumo') {
-    const linhas = [['Morada', [e.morada, e.cp, e.localidade].filter(Boolean).join(', ')], ['Freguesia', e.freguesia], ['Uso', e.uso], ['Intervenção', e.intervencao || e.natureza], ['Procedimento', e.procedimento], ['Pedido', e.pedido]].filter(x => x[1]);
-    h += `<div class="card">${linhas.map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('') || '<div class="row"><span class="k">Enquadramento por preencher no plugin</span></div>'}</div>`;
+    const linhas = [['Morada', [e.morada, e.cp, e.localidade].filter(Boolean).join(', ')], ['Freguesia', e.freguesia], ['Uso', e.uso], ['Intervenção', [e.intervencao, e.natureza].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')], ['Procedimento', e.procedimento], ['Pedido', e.pedido]].filter(x => x[1]);
+    h += `<div class="card">${linhas.map(([k, v]) => `<div class="row"><span class="k kf">${k}</span><span class="v">${esc(v)}</span></div>`).join('') || '<div class="row"><span class="k">Enquadramento por preencher no plugin</span></div>'}</div>`;
+    if ((e.porIndicar || []).length) h += `<p class="note">Por indicar no 01 Enquadramento: ${esc(e.porIndicar.join(', '))}. O que depende destes campos fica a confirmar.</p>`;
     if (p.medicoes) h += `<div class="sec-title"><span>Modelo medido</span><span>${esc(p.modelo)}</span></div><div class="kpis">${kpi(p, 'Área de implantação', 'ÁREA DE IMPLANTAÇÃO')}${kpi(p, 'Área de construção', 'ÁREA DE CONSTRUÇÃO')}${kpi(p, 'Área útil', 'ÁREA ÚTIL')}${kpi(p, 'Altura da fachada', 'ALTURA DA FACHADA')}</div>`;
     h += `<div class="sec-title"><span>Verificação de normas</span></div>` + (p.verificacoes.length
       ? `<div class="card"><button class="row" style="width:100%;background:none;border:none;cursor:pointer;color:var(--ink);font-family:var(--font-sans)" data-seg="verif"><span class="k">${c.fail} não cumpre · ${c.warn} inconclusiva${c.warn === 1 ? '' : 's'} · ${c.ok} cumpre</span><span class="ext">ver ›</span></button></div>`
       : `<p class="note">O ficheiro não traz verificações. Corre «Verificar normas» no Revit e envia de novo.</p>`);
     if (p.lote) h += `<div class="sec-title"><span>Lote</span><span>${elementosDoLote(p.lote).length} elementos LXi</span></div><div class="plan">${plantaLote(p.lote)}</div>${resumoLote(p.lote)}`;
+    if (maisRecente(p.plugin)) h += `<div class="err">Este projeto foi enviado pelo plugin ${esc(p.plugin)}, mais recente do que a versão que esta app acompanha (${PLUGIN_DADOS}). Os resultados são os do Revit, mas a legislação e as regras da app podem estar desatualizadas.</div>`;
     h += `<p class="note">Exportado ${esc(quando(p.exportado))} pelo Conforme ${esc(p.plugin)}${p.remoto ? ` · ligado ao Revit (GitHub ${esc((p.remoto.local || {}).repo || '')}${(p.remoto.local || {}).ramo ? ' · ' + esc(p.remoto.local.ramo) : ''}), verificado ${esc(quando(p.remoto.verificado))}${p.remoto.erro ? ' · ' + esc(p.remoto.erro) : ''}` : ' · ' + esc(p.ficheiro)}</p>
       <div style="margin-top:16px"><button class="btn ghost" data-apagar="${esc(p.id)}">Retirar este projeto do telemóvel</button></div>`;
   }
   if (S.seg === 'lote') {
-    if (!p.lote) return h + `<p class="note">O plugin ainda não leu o lote no LXi. No Revit: 04 Requisitos › «Encontrar dados no mapa», e depois envia de novo para o telemóvel.</p>`;
+    if (!p.lote) return h + `<p class="note">O plugin ainda não leu o lote no LXi. No Revit: separador CONFORME › «Dados do lote (LXi)», e depois envia de novo para o telemóvel.</p>`;
     const els = elementosDoLote(p.lote), cores = legendaZonas(p.lote);
     h += `<div class="plan">${plantaLote(p.lote)}<div class="plan-cap"><span>Planta diagramática · lote + 15 m</span><span>${esc(p.lote.data || '')}</span></div></div>
       ${analiseLote(p.lote)}
@@ -99,13 +108,17 @@ function vProjeto() {
   }
   if (S.seg === 'verif') {
     if (!p.verificacoes.length) return h + `<p class="note">Sem verificações neste ficheiro.</p>`;
-    const fl = [['todas', 'Todas'], ['fail', 'Não cumpre'], ['warn', 'Inconclusiva'], ['ok', 'Cumpre']];
-    const lista = p.verificacoes.map((v, i) => [v, i]).filter(([v]) => S.filtro === 'todas' || v.estado === S.filtro);
-    h += `<div class="filter">${fl.map(([k, l]) => `<button class="chipb ${S.filtro === k ? 'on' : ''}" data-filtro="${k}">${l} · ${k === 'todas' ? p.verificacoes.length : p.verificacoes.filter(v => v.estado === k).length}</button>`).join('')}</div>
-      <div class="card">${lista.map(([v, i]) => { const op = S.abertos['v' + i];
-        return `<div class="check" data-abre="v${i}" role="button" tabindex="0" aria-expanded="${!!op}"><span class="dot d-${v.estado === 'skip' ? 'mute' : v.estado}"></span><div>
-          <div class="check-t">${esc(v.titulo)}</div><div class="check-m">${esc(v.artigo || v.meta)}</div>
-          ${op ? `<div class="check-x ${v.estado === 'warn' ? 'w' : v.estado === 'ok' ? 'o' : ''}">${esc(v.detalhe || v.meta)}${v.falhas.length ? `<ul style="margin:6px 0 0;padding-left:16px">${v.falhas.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</div>` : ''}</div></div>`; }).join('') || '<div class="row"><span class="k">Nenhuma neste filtro</span></div>'}</div>
+    const grupos = agruparVerificacoes(p.verificacoes, S.dados.regras);
+    h += `<div class="filter">${[['todas', 'Todas', p.verificacoes.length], ...grupos.map(g => [g.estado, g.nome, g.total])].map(([k, l, n]) => `<button class="chipb ${S.filtro === k ? 'on' : ''}" data-filtro="${k}">${l} · ${n}</button>`).join('')}</div>`;
+    const item = ([v, i]) => { const op = S.abertos['v' + i], alerta = v.estado === 'fail' || v.estado === 'warn', r = alerta ? resumo(v) : '', { texto, nota } = separarNota(v.detalhe || v.meta);
+      return `<div class="check" data-abre="v${i}" role="button" tabindex="0" aria-expanded="${!!op}"><span class="dot d-${v.estado === 'skip' ? 'mute' : v.estado}"></span><div>
+        <div class="check-t">${esc(v.titulo)}</div>${r && !op ? `<div class="check-r">${esc(r)}</div>` : ''}<div class="check-m">${esc(v.artigo || v.meta)}</div>
+        ${op ? `<div class="check-x ${v.estado === 'warn' ? 'w' : v.estado === 'ok' ? 'o' : v.estado === 'skip' ? 'n' : ''}">${esc(texto)}${v.falhas.length ? `<ul>${v.falhas.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</div>${nota ? `<div class="check-n"><b>Nota.</b> ${esc(nota)}</div>` : ''}` : ''}</div></div>`; };
+    // como no 07 Modelo do Revit: o que falha e o que é inconclusivo abertos, o resto fechado
+    h += grupos.filter(g => S.filtro === 'todas' || g.estado === S.filtro).map(g => { const k = 'g-' + g.estado, op = S.filtro !== 'todas' || (S.abertos[k] ?? (g.estado === 'fail' || g.estado === 'warn'));
+      return `<div class="vg"><button class="vg-h" data-grupo="${k}" data-aberto="${op ? 1 : ''}" aria-expanded="${op}"><span class="chev ${op ? 'on' : ''}">›</span><span class="dot d-${g.estado === 'skip' ? 'mute' : g.estado}"></span><b>${g.nome}</b><span class="lg-n">${g.total}</span></button>
+        ${op ? g.temas.map(x => `${g.temas.length > 1 ? `<div class="vg-t"><span>${esc(x.tema)}</span><span>${x.itens.length}</span></div>` : ''}${x.itens.map(item).join('')}`).join('') : ''}</div>`; }).join('') || '<div class="card"><div class="row"><span class="k">Nenhuma neste filtro</span></div></div>';
+    h += `
       <p class="note">As marcas a vermelho no modelo ficam no Revit; aqui vês o resultado e o artigo.</p>`;
   }
   if (S.seg === 'med') {
@@ -125,7 +138,7 @@ function vProjeto() {
   }
   return h;
 }
-/* ---------- Análise do lote (plugin 0.7.26–0.7.27) ---------- */
+/* ---------- Análise do lote (plugin 0.7.26 e seguintes) ---------- */
 const fmtLido = L => (L && L.lido ? new Date(L.lido).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const nPisos = n => (n == null ? '—' : `${n}\u00a0${n === 1 ? 'piso' : 'pisos'}`);
 const tracadoTxt = a => (a.tracado ? `Traçado urbano ${a.tracado}` : '') + (a.consolidado === true ? ' · consolidado' : a.consolidado === false ? ' · a consolidar' : '');
@@ -139,7 +152,7 @@ function analiseLote(L) {
   const a = analisarLote(L); if (!a) return '';
   const row = (k, v, sub = '') => `<div class="row"><span class="k">${k}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="v">${v}</span></div>`;
   const faltam = [!a.lerFrente && 'frente edificada', !a.lerRuido && 'ruído', !a.lerEstac && 'zona de estacionamento'].filter(Boolean);
-  let h = `<p class="note" style="margin-top:8px">Leitura do LXi guardada no PC para esta morada: <b>${esc(fmtLido(L) || 'data desconhecida')}</b>${L.lido ? '' : ' (leitura anterior à 0.7.27)'}.${faltam.length ? ` Esta leitura não traz ${faltam.join(', ')}: no Revit, 04 Requisitos › «encontrar dados no mapa de novo», e envia para o telemóvel.` : ''}</p>`;
+  let h = `<p class="note" style="margin-top:8px">Leitura do LXi guardada no PC para esta morada: <b>${esc(fmtLido(L) || 'data desconhecida')}</b>${L.lido ? '' : ' (leitura anterior à 0.7.27)'}.${faltam.length ? ` Esta leitura não traz ${faltam.join(', ')}: no Revit, separador CONFORME › «Dados do lote (LXi)», e envia para o telemóvel.` : ''}</p>`;
 
   // PDM
   h += `<div class="sec-title"><span>PDM no lote</span><span>RPDM</span></div><div class="card">`
@@ -175,8 +188,8 @@ function analiseLote(L) {
 }
 function listaElementos(els, cores = new Map()) {
   if (!els.length) return `<p class="note">Nenhuma camada encontrada.</p>`;
-  return `<div class="card">${els.map(e => `<div class="layer"><div class="layer-top"><div class="layer-n"><span class="sw" style="background:${cores.get(e.camada) || 'var(--line-strong)'};opacity:.75"></span><span>${esc(e.nome)}${e.valor && e.valor !== e.nome ? ` · ${esc(e.valor)}` : ''}</span></div>${pill(e.incide ? 'info' : 'mute', e.incide ? 'incide no lote' : 'na envolvente')}</div>
-    ${e.artigos ? `<div class="layer-a">${esc(e.artigos)}</div>` : ''}<div class="src">${esc(e.fonte)}</div></div>`).join('')}</div>`;
+  return `<div class="card">${els.map(e => `<div class="layer"><div class="layer-top"><div class="layer-n">${e.amostra ? `<img class="sw" src="${esc(e.amostra)}" alt="">` : `<span class="sw" style="background:${cores.get(e.camada) || 'var(--line-strong)'};opacity:.75"></span>`}<span>${esc(e.nome)}${e.valor && e.valor !== e.nome ? ` · ${esc(e.valor)}` : ''}</span></div>${pill(e.incide ? 'info' : 'mute', e.incide ? 'incide no lote' : 'na envolvente')}</div>
+    ${e.artigos ? `<div class="layer-a">${esc(e.artigos)}</div>` : ''}${(e.info || []).map(([k, v]) => `<div class="layer-x"><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}<div class="src">${esc(e.fonte)}</div></div>`).join('')}</div>`;
 }
 
 /* ---------- Morada ---------- */
@@ -213,8 +226,8 @@ function vMorada() {
   if (!proj) h += `<div class="sec-title"><span>Por confirmar no LXi</span></div><ul class="lxi-list">${SO_NO_LXI.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="note">Estas camadas do PDM não estão nos serviços públicos que a app consegue ler. Abre o LXi para as ver, ou lê o lote com o plugin no Revit.</p>`;
   const { leg, regras } = S.dados;
   const req = requisitos(regras, { uso: S.uso, elementos: els });
-  h += `<div class="sec-title"><span>Requisitos do Conforme</span><span>${req.length}</span></div><div class="card">${req.map(r => `<div class="req"><div class="req-t"><span>${esc(r.titulo)}</span>${pill(r.lote ? 'warn' : 'mute', r.lote ? 'do lote' : 'geral')}</div><div class="req-v">${esc(r.texto)}</div><div class="req-s">${esc(r.artigo)}</div></div>`).join('')}</div>`;
-  const la = aplicavel(leg, { uso: S.uso, elementos: els });
+  h += `<div class="sec-title"><span>Requisitos do Conforme</span><span>${req.length}</span></div><div class="card">${req.map(r => `<div class="req"><div class="req-t"><span>${esc(r.titulo)}</span>${pill(r.lote ? 'warn' : 'mute', r.lote ? 'do lote' : 'geral')}</div>${textoReq(r)}<div class="req-s">${esc(r.artigo)}</div></div>`).join('')}</div>`;
+  const la = aplicavel(leg, { uso: S.uso, interv: S.interv, elementos: els });
   h += `<div class="sec-title"><span>Legislação aplicável</span><span>${la.length} diplomas</span></div>${legLista(la, 'm')}`;
   return h;
 }
@@ -236,25 +249,42 @@ async function escolher(i) {
 function blocoGeral() {
   const { leg, regras } = S.dados;
   const req = requisitos(regras, { uso: S.uso, elementos: [] });
-  const la = aplicavel(leg, { uso: S.uso, elementos: [] });
-  return `<div class="sec-title"><span>Requisitos gerais · ${esc(S.uso)}</span><span>${req.length}</span></div><div class="card">${req.map(r => `<div class="req"><div class="req-t"><span>${esc(r.titulo)}</span>${pill('mute', 'geral')}</div><div class="req-v">${esc(r.texto)}</div><div class="req-s">${esc(r.artigo)}</div></div>`).join('')}</div>
+  const la = aplicavel(leg, { uso: S.uso, interv: S.interv, elementos: [] });
+  return `<div class="sec-title"><span>Requisitos gerais · ${esc(S.uso)}</span><span>${req.length}</span></div><div class="card">${req.map(r => `<div class="req"><div class="req-t"><span>${esc(r.titulo)}</span>${pill('mute', 'geral')}</div>${textoReq(r)}<div class="req-s">${esc(r.artigo)}</div></div>`).join('')}</div>
     <div class="sec-title"><span>Legislação aplicável em Lisboa</span><span>${la.length} diplomas</span></div>${legLista(la, 'g')}
-    <p class="note">Sem morada, a lista não inclui o que depende do lote (património, planos de pormenor, servidões). Consulta uma morada para a completar.</p>`;
+    <p class="note">Sem morada, o que depende do lote (património, planos de pormenor, servidões) fica como «depende do caso». Consulta uma morada para o confirmar.</p>`;
 }
 
 /* ---------- Legislação ---------- */
+const ESTADO_LEG = { incide: ['warn', 'incide no lote'], confirmar: ['warn', 'a confirmar'], cond: ['mute', 'depende do caso'], aplica: ['ok', 'aplica-se'] };
+/** Uma linha da tabela: diploma, o que regula, quando se aplica, e as alterações fechadas. */
+function itemLeg(l) {
+  const e = ESTADO_LEG[l.estado];
+  return `<div class="lg-item ${l.dep ? 'lg-dep' : ''}"><a href="${esc(urlSegura(l.u))}" target="_blank" rel="noopener"><div class="lg-t"><span>${l.dep ? '↳ ' : ''}${esc(l.t)}</span><span class="ext">${esc(l.a || '')} ↗</span></div><div class="lg-d">${esc(l.d)}</div></a>
+    ${l.r ? `<div class="lg-r">${esc(l.r)}</div>` : ''}${l.rg ? `<div class="lg-r">${esc(l.rg)}</div>` : ''}
+    <div class="lg-q">${e ? pill(e[0], e[1]) : ''}<span>${esc(l.qa || '')}</span></div>
+    ${l.edr || l.av ? `<div class="lg-av">${esc([l.edr && 'Estado no DR: ' + l.edr.toLowerCase(), l.av].filter(Boolean).join(' · '))}</div>` : ''}
+    ${l.h ? `<details class="lg-h"><summary>Alterações · ${l.h.length}</summary>${esc(l.h.join(' · '))}</details>` : ''}</div>`;
+}
+/** Texto de um requisito: os das regras de acessibilidade são longos, por isso só o começo fica à vista. */
+function textoReq(r) {
+  const nota = r.nota ? `<div class="check-n"><b>Nota.</b> ${esc(r.nota)}</div>` : '';
+  if (r.texto.length <= 220 && !nota) return `<div class="req-v">${esc(r.texto)}</div>`;
+  const curto = r.texto.length > 220 ? r.texto.slice(0, 200).replace(/\s+\S*$/, '') + '…' : r.texto;
+  return `<details class="req-d"><summary><span class="req-v">${esc(curto)}</span><span class="req-mais"></span></summary>${curto === r.texto ? '' : `<div class="req-v">${esc(r.texto)}</div>`}${nota}</details>`;
+}
 function legLista(lista, pref) {
   return agrupar(lista).map(([g, it]) => { const k = pref + g, op = S.legAbertos[k];
     return `<details class="lg" ${op ? 'open' : ''} data-lg="${esc(k)}"><summary><span class="chev">›</span><span class="lg-name">${esc(g)}</span><span class="lg-n">${it.length}</span></summary>
-    ${op ? it.map(l => `<a class="lg-item" href="${esc(urlSegura(l.u))}" target="_blank" rel="noopener"><div class="lg-t"><span>${esc(l.t)}</span><span class="ext">${esc(l.a || '')} ↗</span></div><div class="lg-d">${esc(l.d)}</div>${l.r ? `<div class="lg-r">${esc(l.r.length > 160 ? l.r.slice(0, 157) + '…' : l.r)}</div>` : ''}</a>`).join('') : ''}</details>`; }).join('');
+    ${op ? it.map((l, i) => (l.sg && l.sg !== (it[i - 1] || {}).sg ? `<div class="lg-sg">${esc(l.sg)}</div>` : '') + itemLeg(l)).join('') : ''}</details>`; }).join('');
 }
 function vLeg() {
   bar('Legislação', 'TABELA DO CONFORME');
   const q = norm(S.legQ), leg = S.dados.leg;
-  const lista = q ? leg.filter(l => norm(l.t + ' ' + l.d + ' ' + l.r).includes(q)) : leg;
+  const lista = q ? leg.filter(l => norm([l.t, l.d, l.r, l.rg, l.sg, l.qa, ...(l.h || [])].join(' ')).includes(q)) : leg;
   if (q) agrupar(lista).forEach(([g]) => S.legAbertos['l' + g] = true);
   return `<div class="search">${LUPA}<input id="lq" type="search" autocomplete="off" placeholder="Procurar, ex. RGEU, 555/99, acústica" value="${esc(S.legQ)}" aria-label="Procurar na legislação"></div>
-    <p class="note" style="margin-bottom:12px">${lista.length} diplomas · cada um abre no Diário da República.</p>${legLista(lista, 'l')}`;
+    <p class="note" style="margin-bottom:12px">${lista.filter(l => !l.id.startsWith('REM-')).length} diplomas${q ? '' : ', da tabela do plugin ' + PLUGIN_DADOS} · carrega no nome para abrir o texto oficial.</p>${legLista(lista, 'l')}`;
 }
 
 /* ---------- Ficheiros ---------- */
@@ -263,10 +293,11 @@ function vFicheiros() {
   return `<div class="card"><div class="row"><span class="k">Projetos no telemóvel</span><span class="v">${S.projetos.length}</span></div>
     <div class="row"><span class="k">Ligados ao Revit</span><span class="v">${S.projetos.filter(p => p.remoto).length}</span></div>
     <div class="row"><span class="k">Pasta no PC</span><span class="v">OneDrive › Conforme › Telemóvel</span></div>
-    <div class="row"><span class="k">Versão da app</span><span class="v">${VERSAO_APP}</span></div></div>
+    <div class="row"><span class="k">Versão da app</span><span class="v">${VERSAO_APP}</span></div>
+    <div class="row"><span class="k">Acompanha o plugin até à versão<small>legislação, regras e formato dos projetos</small></span><span class="v">${PLUGIN_DADOS}</span></div></div>
     <div style="margin-top:14px;display:grid;gap:8px"><button class="btn" data-ligar="1">Ler QR Code do projeto</button><button class="btn ghost" data-ligar="manual">Escrever o código do projeto</button></div>
     <div class="sec-title"><span>Com QR Code (recomendado)</span></div>
-    <ol class="lxi-list" style="color:var(--ink)"><li>No Revit, <b>Conforme › Enviar para o telemóvel</b> e depois <b>QR Code</b>.</li>
+    <ol class="lxi-list" style="color:var(--ink)"><li>No Revit, no separador <b>CONFORME</b>, carrega em <b>Telemóvel</b> e depois em <b>QR Code</b>.</li>
     <li>Aqui, «Ler QR Code do projeto», aponta para o ecrã do PC e escreve a senha. Só a pedimos uma vez.</li>
     <li>A partir daí o projeto atualiza-se sozinho: ao abrir a app e de minuto a minuto enquanto ela está aberta. Com «automático» ligado no plugin, cada alteração no modelo chega em menos de um minuto.</li></ol>
     <p class="note">Os projetos viajam cifrados com a tua senha; sem ela ninguém os consegue ler. Lê o QR Code dentro desta app (e não com a câmara do iPhone), porque a app instalada no ecrã principal e o Safari guardam os dados em sítios diferentes.</p>
@@ -664,7 +695,7 @@ function render(manterScroll) {
   c.scrollTop = manterScroll ? st : 0;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar],[data-anexo],[data-tirar],[data-chavegh],[data-fecharvisor]');
+  const t = e.target.closest('[data-tab],[data-proj],[data-seg],[data-voltar],[data-filtro],[data-grupo],[data-abre],[data-escolhe],[data-limpar],[data-pesquisa],[data-exemplo],[data-apagar],[data-ligar],[data-fechar],[data-reportar],[data-aviso],[data-resolver],[data-avfiltro],[data-lidas],[data-nivel],[data-copiar],[data-anexo],[data-tirar],[data-chavegh],[data-fecharvisor]');
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (S.tab === d.tab && d.tab === 'projetos') S.proj = null; S.tab = d.tab; render(); return; }
@@ -672,6 +703,7 @@ document.addEventListener('click', async e => {
   if (d.seg) { S.seg = d.seg; render(); return; }
   if (d.voltar) { S.proj = null; render(); return; }
   if (d.filtro) { S.filtro = d.filtro; render(true); return; }
+  if (d.grupo) { S.abertos[d.grupo] = !d.aberto; if (S.filtro !== 'todas') S.filtro = 'todas'; render(true); return; }
   if (d.abre) { S.abertos[d.abre] = !S.abertos[d.abre]; render(true); return; }
   if (d.escolhe) { escolher(+d.escolhe); return; }
   if (d.limpar) { S.morada = null; S.consulta = null; S.procura = null; S.q = ''; render(); return; }

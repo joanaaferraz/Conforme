@@ -1,11 +1,12 @@
 {
- "versao": "2026-11-20",
- "nota": "Regras verificáveis no modelo. Cada regra aponta para o diploma da lista de legislação da simulação (campo leg = d do diploma) e, quando depende do lote, para a camada do LXi (campo lote). Os limites são para confirmar pela Joana contra o texto legal.",
+ "versao": "2027-01-01 (0.7.46)",
+ "nota": "Regras verificáveis no modelo. Cada regra aponta para o diploma da tabela de legislação (campo legId = ID da tabela Legislacao_tabela_base.xlsx; leg = designação do diploma na tabela) e, quando depende do lote, para a camada do LXi (campo lote). Os limites são para confirmar pela Joana contra o texto legal.",
  "regras": [
   {
    "id": "pe-direito",
    "medida": "peDireito",
    "titulo": "Pé-direito mínimo dos compartimentos",
+   "legId": "PT-DL-38382-1951",
    "leg": "Decreto-Lei n.º 38 382, de 7 de agosto de 1951",
    "artigo": "RGEU, art. 65.º",
    "usos": [
@@ -15,53 +16,66 @@
     "habitaveis": 2.4,
     "outros": 2.2
    },
-   "texto": "2,40 m nos compartimentos habitáveis; 2,20 m em I.S., circulações e arrumos"
+   "texto": "2,40 m nos compartimentos habitáveis; 2,20 m em I.S., circulações e arrumos",
+   "nota": "Obras em edifícios com licença até 01-01-1977 (DL 95/2019): a Portaria 304/2019, art. 4.º, n.º 1, admite manter o pé-direito existente se for ≥ 2,30 m nos compartimentos habitáveis e ≥ 2,10 m nos não habitáveis. O Conforme aplica os mínimos do RGEU."
   },
   {
    "id": "areas-compartimentos",
    "medida": "areasCompartimentos",
    "titulo": "Área mínima dos compartimentos habitáveis",
+   "legId": "PT-DL-38382-1951",
    "leg": "Decreto-Lei n.º 38 382, de 7 de agosto de 1951",
-   "artigo": "RGEU, art. 66.º",
+   "artigo": "RGEU, art. 66.º, n.º 1 (quadro na redação do DL 650/75)",
    "usos": [
     "Habitação"
    ],
    "limites": {
     "quartoCasal": 10.5,
+    "quartoDuplo": 9,
     "quarto": 6.5,
-    "cozinha": 6.0,
+    "cozinha": 6,
     "salaT0": 10,
     "salaT1": 10,
     "salaT2": 12,
     "salaT3": 12,
-    "salaT4": 16,
+    "salaT4": 12,
     "salaT5": 16,
     "salaT6": 16
    },
-   "texto": "quarto de casal 10,5 m² · quartos 6,5 m² · cozinha 6 m² · sala 10 a 16 m² conforme a tipologia"
+   "texto": "quartos ordenados por área: o maior é o de casal (10,5 m²), os seguintes duplos (9 m²: 1 em T2, 2 em T3 e T4, 3 em T5 e T6, os restantes em T7 ou mais) e os outros simples (6,5 m²) · cozinha 6 m² · sala 10 m² (T0, T1), 12 m² (T2 a T4) ou 16 m² (T5 ou mais). O suplemento de área do quadro ainda não é verificado.",
+   "nota": "Obras em edifícios com licença até 01-01-1977 (DL 95/2019): a Portaria 304/2019, art. 5.º, admite sala ≥ 10 m² (14 m² se integrar a cozinha), quartos ≥ 5 m² na pequena reorganização ou ≥ 6,5 m² na grande (acima de T4, quarto de casal ≥ 9 m²) e a cozinha integrada na sala (art. 5.º, n.º 1). O Conforme aplica os mínimos do RGEU."
   },
   {
    "id": "dimensoes",
    "medida": "dimensoes",
-   "titulo": "Dimensões mínimas de quartos e corredores",
+   "titulo": "Dimensões mínimas dos compartimentos e corredores",
+   "legId": "PT-DL-38382-1951",
    "leg": "Decreto-Lei n.º 38 382, de 7 de agosto de 1951",
-   "artigo": "RGEU, art. 69.º e 70.º",
+   "artigo": "RGEU, art. 69.º · DL 163/2006, Anexo, 3.3.2 (corredores)",
    "usos": [
     "Habitação"
    ],
    "limites": {
-    "quartoCasal": 2.7,
-    "quarto": 2.1,
+    "areaDimMin": 9.5,
+    "dimMin": 2.1,
+    "circulo24": 2.4,
+    "areaCirculo27": 12,
+    "circulo27": 2.7,
+    "areaProporcao": 15,
+    "proporcaoMax": 2,
+    "cozinha": 1.7,
     "corredor": 1.1
    },
-   "texto": "quarto de casal 2,70 m · quartos 2,10 m · corredores 1,10 m"
+   "texto": "sala e quartos: < 9,5 m² dimensão mínima 2,10 m; 9,5 a 12 m² círculo inscrito Ø 2,40 m; ≥ 12 m² Ø 2,70 m; ≥ 15 m² comprimento ≤ 2 × largura (salvo vãos nas paredes opostas) · cozinha 1,70 m · corredores do fogo 1,10 m",
+   "nota": "Obras em edifícios com licença até 01-01-1977 (DL 95/2019): a Portaria 304/2019 admite círculo inscrito Ø ≥ 2,10 m em salas e quartos (art. 5.º, n.os 2 e 3), Ø ≥ 2,40 m acima de 15 m² (art. 5.º, n.º 4), e corredores preexistentes não agravados podem manter-se (art. 7.º). O Conforme aplica os mínimos do RGEU."
   },
   {
    "id": "area-bruta-fogo",
    "medida": "areaBrutaFogo",
    "titulo": "Área bruta mínima do fogo",
+   "legId": "PT-DL-38382-1951",
    "leg": "Decreto-Lei n.º 38 382, de 7 de agosto de 1951",
-   "artigo": "RGEU, art. 67.º",
+   "artigo": "RGEU, art. 67.º (quadro na redação do DL 650/75)",
    "usos": [
     "Habitação"
    ],
@@ -72,40 +86,48 @@
     "T3": 91,
     "T4": 105,
     "T5": 122,
-    "T6": 134
+    "T6": 134,
+    "fatorTx": 1.6
    },
-   "texto": "T0 35 m² · T1 52 · T2 72 · T3 91 · T4 105 · T5 122 · T6 134 m²"
+   "texto": "T0 35 m² · T1 52 · T2 72 · T3 91 · T4 105 · T5 122 · T6 134 m² · Tx > 6: 1,6 × área habitável"
   },
   {
    "id": "iluminacao",
    "medida": "iluminacao",
    "titulo": "Iluminação natural dos compartimentos",
+   "legId": "PT-DL-38382-1951",
    "leg": "Decreto-Lei n.º 38 382, de 7 de agosto de 1951",
-   "artigo": "RGEU, art. 71.º",
+   "artigo": "RGEU, art. 71.º, n.º 1",
    "usos": [
     "Habitação"
    ],
    "limites": {
-    "racio": 0.1
+    "racio": 0.1,
+    "minimoM2": 1.08
    },
-   "texto": "área de envidraçado ≥ 1/10 da área de salas e quartos"
+   "texto": "área dos vãos ≥ 1/10 da área de salas, quartos e cozinha, com o mínimo de 1,08 m² (medidos no tosco)",
+   "nota": "Obras em edifícios com licença até 01-01-1977 (DL 95/2019): a Portaria 304/2019, art. 9.º, n.º 2, admite vãos exteriores ≥ 1/12 da área do compartimento (≥ 1/10 em plano inclinado). O Conforme aplica 1/10 do RGEU."
   },
   {
    "id": "portas",
    "medida": "portas",
    "titulo": "Largura mínima dos vãos de porta",
+   "legId": "PT-DL-163-2006",
    "leg": "Decreto-Lei n.º 163/2006, de 8 de agosto",
-   "artigo": "DL 163/2006, anexo, 3.3 e 4.9",
+   "artigo": "DL 163/2006, Anexo, 4.9.1, 4.9.2, 3.3.8 e 2.2.3",
    "limites": {
-    "entrada": 0.87,
-    "interior": 0.77
+    "interior": 0.77,
+    "entradaEdificio": 0.87,
+    "altura": 2
    },
-   "texto": "porta de entrada 0,87 m · portas interiores 0,77 m"
+   "texto": "vãos de porta (incluindo a entrada do fogo) com largura útil ≥ 0,77 m e altura útil ≥ 2 m · entrada/saída do edifício ≥ 0,87 m",
+   "nota": "Habitações existentes (DL 163/2006, art. 9.º-A): na intervenção simples (N1), a Portaria 301/2019, Anexo, Quadro 3 (ações 1, 8 e 12), pede nos vãos alterados de acesso ao exterior, às habitações e aos compartimentos acessíveis largura útil ≥ 0,77 m e altura útil ≥ 2 m. O Conforme aplica o DL 163/2006."
   },
   {
    "id": "instalacoes-sanitarias",
    "medida": "instalacoesSanitarias",
    "titulo": "Número de instalações sanitárias do fogo",
+   "legId": "PT-DL-38382-1951",
    "leg": "Decreto-Lei n.º 38 382, de 7 de agosto de 1951",
    "artigo": "RGEU, art. 68.º",
    "usos": [
@@ -118,26 +140,105 @@
     "T3": 2,
     "T4": 2,
     "T5": 2,
-    "T6": 2
+    "T6": 2,
+    "areaAteT2": 3.5,
+    "areaT3T4": 4.5,
+    "areaT5": 6
    },
-   "texto": "T0 a T2: pelo menos 1 instalação sanitária; T3 e T4: 2 (uma completa e outra com lavatório e bacia); T5 ou mais: 2 completas"
+   "texto": "T0 a T2: pelo menos 1 instalação sanitária e 3,5 m² · T3 e T4: 4,5 m² em 2 espaços com acesso independente (num, banheira ou duche e lavatório; no outro, bacia e lavatório) · T5 ou mais: 6 m² em 2 espaços com acesso independente",
+   "nota": "Obras em edifícios com licença até 01-01-1977 (DL 95/2019), grande reorganização: a Portaria 304/2019, art. 6.º, n.º 3, pede uma instalação sanitária completa abaixo de T3, uma completa e uma complementar em T3 e T4 e duas completas acima de T4. O Conforme aplica o RGEU."
   },
   {
    "id": "escadas-degraus",
    "medida": "escadas",
    "titulo": "Degraus das escadas (espelho e cobertor)",
+   "legId": "PT-DL-163-2006",
    "leg": "Decreto-Lei n.º 163/2006, de 8 de agosto",
-   "artigo": "DL 163/2006, Anexo, secção 2.4",
+   "artigo": "DL 163/2006, Anexo, 2.4.3 (3.3.5 no interior da habitação)",
    "limites": {
     "espelhoMax": 0.18,
     "cobertorMin": 0.28
    },
-   "texto": "espelho até 0,18 m e cobertor de pelo menos 0,28 m (escadas de percursos acessíveis e de uso comum; no interior de moradias, referência)"
+   "texto": "espelho até 0,18 m e cobertor de pelo menos 0,28 m nas escadas comuns; no interior da habitação (moradias) é só referência — aí o 3.3.5 exige largura ≥ 1 m e patamares ≥ 1,2 m",
+   "nota": "Obras em edifícios com licença até 01-01-1977 (DL 95/2019): a Portaria 304/2019, art. 8.º, admite escadas interiores alteradas com largura ≥ 0,70 m; em habitações existentes, a Portaria 301/2019 define medidas por nível de intervenção (N1 a N3). O Conforme aplica o DL 163/2006."
+  },
+  {
+   "id": "manobra-rotacao",
+   "medida": "manobra",
+   "titulo": "Zonas de manobra para cadeira de rodas (Ø 1,50 m)",
+   "legId": "PT-DL-163-2006",
+   "leg": "Decreto-Lei n.º 163/2006, de 8 de agosto",
+   "artigo": "DL 163/2006, Anexo, 3.3.1, 3.3.3, 3.3.4, 2.2.2 e 2.3.1",
+   "usos": [
+    "Habitação"
+   ],
+   "limites": {
+    "diametro": 1.5,
+    "corredorComum": 1.2,
+    "trocoLargura": 0.9,
+    "trocoComprimento": 1.5
+   },
+   "texto": "circunferência livre de Ø 1,50 m no espaço de entrada de cada fogo (onde abre a porta do fogo), na cozinha e em pelo menos uma instalação sanitária por fogo; em edifícios com vários fogos, também no átrio da entrada do edifício, e patamares, galerias e corredores comuns com 1,20 m. Corredores do fogo: 1,10 m (regra das dimensões). Escadas fora desta regra. Na cozinha o Ø 1,50 m conta-se depois das bancadas, e a distância entre bancadas ou entre bancadas e paredes é ≥ 1,20 m (3.3.3): as bancadas não são lidas. Boa prática (guia SNRIPD 2007, não verificada): a zona de manobra da cozinha não se sobrepõe ao espaço de reserva dos equipamentos, e 1,50 m entre bancadas.",
+   "nota": "Habitações existentes (DL 163/2006, art. 9.º-A): na intervenção simples (N1), a Portaria 301/2019, Anexo, Quadro 3 (ação 11), admite Ø 1,20 m e percursos com 0,80 m nos compartimentos acessíveis essenciais alterados. O Conforme aplica Ø 1,50 m."
+  },
+  {
+   "id": "percurso-acessivel",
+   "medida": "percurso",
+   "titulo": "Percurso acessível no fogo e nas zonas comuns",
+   "legId": "PT-DL-163-2006",
+   "leg": "Decreto-Lei n.º 163/2006, de 8 de agosto",
+   "artigo": "DL 163/2006, Anexo, 3.3.2, 3.3.6, 3.3.7, 3.3.8, 2.1.1, 2.3.1 a 2.3.3, 2.5, 2.6.1, 3.2.7, 4.8.2 e 4.9.8",
+   "usos": [
+    "Habitação"
+   ],
+   "limites": {
+    "porta": 0.77,
+    "portaAltura": 2,
+    "corredorFogo": 1.1,
+    "corredorComum": 1.2,
+    "trocoLargura": 0.9,
+    "trocoComprimento": 1.5,
+    "patamarFogo": 1.2,
+    "patamarFogoComp": 1.5,
+    "diametro": 1.5,
+    "desnivelMax": 0.02,
+    "corredorManobra": 1.5,
+    "trocoManobra": 10
+   },
+   "texto": "dentro de cada fogo, percurso da porta do fogo até uma cozinha, uma instalação sanitária e um quarto, em qualquer lotação, por portas com largura útil ≥ 0,77 m e altura ≥ 2 m (3.3.8, 4.9) e corredores ≥ 1,10 m (3.3.2); desnível entre os pavimentos dos dois lados de cada porta ≤ 0,02 m, salvo rampa ou equipamento (4.8.2, 4.9.8); rampas conforme 2.5 (no fogo, largura ≥ 0,9 m, 3.3.6); em fogos com mais de um nível, ligação pela escada do fogo (3.3.5) e nota do 3.3.7 (o quarto acima de 5 pessoas — boa prática do guia SNRIPD 2007: também abaixo) · em edifícios com vários fogos, percurso da entrada do edifício até à porta de cada fogo e às zonas comuns (2.1.1), por patamares, galerias e corredores ≥ 1,20 m (2.3.1); patamar à porta de cada fogo com 1,50 × 1,20 m para rotação de 180º (3.2.7, 4.4.1); patamar diante do ascensor com Ø 1,50 m (2.6.1); fogos noutro piso pelo ascensor que sirva os dois pisos; corredores comuns com menos de 1,50 m e mais de 10 m a confirmar (2.3.3). Sem falhas e com tudo lido, cumpre; a qualidade dos revestimentos (4.7.1 a 4.7.4), as zonas de manobra junto às portas (4.9.6), a largura útil real das portas e o lado exterior da porta do edifício (2.2.1) ficam como nota. Soleira não modelada lê-se como desnível zero.",
+   "nota": "Habitações existentes (DL 163/2006, art. 9.º-A): na intervenção simples (N1), a Portaria 301/2019, Anexo, Quadro 3, admite percursos com 0,80 m e vãos com 0,77 m × 2 m nos compartimentos acessíveis essenciais alterados. O Conforme aplica o DL 163/2006."
+  },
+  {
+   "id": "acesso-vertical",
+   "medida": "vertical",
+   "titulo": "Acesso entre pisos: ascensores, plataformas e escadas",
+   "legId": "PT-DL-163-2006",
+   "leg": "Decreto-Lei n.º 163/2006, de 8 de agosto",
+   "artigo": "DL 163/2006, Anexo, 3.2.1, 3.2.2, 3.2.4, 2.6.2, 2.6.4, 2.7.1, 2.4.1 e 3.3.5",
+   "usos": [
+    "Habitação"
+   ],
+   "limites": {
+    "pisosSemAscensor": 5,
+    "cotaSemAscensor": 11.5,
+    "cabinaLargura": 1.1,
+    "cabinaProfundidade": 1.4,
+    "portaAscensor": 0.8,
+    "plataformaLargura": 0.75,
+    "plataformaComprimento": 1,
+    "escadaComum": 1.2,
+    "escadaFogo": 1,
+    "folgaCaixaLargura": 0.4,
+    "folgaCaixaProfundidade": 0.3
+   },
+   "texto": "edifícios com vários fogos: ascensor obrigatório com 5 ou mais pisos sobrepostos ou mais de 11,5 m entre pisos utilizáveis (3.2.1); dispensado, prever plataforma (2 pisos) ou ascensor (3 e 4 pisos) nos desenhos (3.2.2, 3.2.3); com ascensor, estacionamento e arrecadações em cave servidos (3.2.4) · cabina ≥ 1,10 × 1,40 m (2.6.2), porta ≥ 0,80 m (2.6.4), plataforma elevatória ≥ 0,75 × 1 m (2.7.1) · elevador só com a caixa modelada: estimativa pela caixa do elevador (cabina possível = caixa menos as folgas folgaCaixaLargura e folgaCaixaProfundidade, pressuposto do Conforme a validar); caixa menor do que a cabina mínima = falha, senão a confirmar em fase de execução · escadas comuns com largura ≥ 1,2 m (2.4.1); escadas do fogo sem alternativa mecânica ≥ 1 m (3.3.5); patamares a confirmar.",
+   "nota": "Habitações existentes (DL 163/2006, art. 9.º-A): a Portaria 301/2019 define medidas por nível de intervenção (N1 a N3). O Conforme aplica o DL 163/2006."
   },
   {
    "id": "scie-categoria",
    "medida": "scieCategoria",
    "titulo": "Categoria de risco de incêndio (utilização-tipo I)",
+   "legId": "PT-DL-220-2008",
    "leg": "Decreto-Lei n.º 220/2008, de 12 de novembro",
    "artigo": "RJ-SCIE, art. 12.º e Anexo III, quadro I",
    "usos": [
@@ -157,35 +258,45 @@
    "id": "estacionamento",
    "medida": "estacionamento",
    "titulo": "Lugares de estacionamento",
-   "leg": "PDM / PU / PP / RMUE do município; na falta, Portaria n.º 216-B/2008 (Quadro I)",
-   "artigo": "PDM Lisboa, art. 75.º e Anexo X · Zona C",
-   "lote": "Zona de estacionamento C",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 74.º, art. 75.º e Anexo X",
    "usos": [
     "Habitação"
    ],
    "limites": {
-    "porFogoAteT2": 1.0,
-    "porFogoT3ouMais": 1.35,
-    "m2PorLugar": 15
+    "colAAteT2": 0.7,
+    "colBAteT2": 0.9,
+    "colCAteT2": 1,
+    "colDAteT2": 1,
+    "colAT3": 1,
+    "colBT3": 1.25,
+    "colCT3": 1.35,
+    "colDT3": 1.5,
+    "unifAte150": 1,
+    "unifMais150": 2,
+    "m2PorLugar": 25,
+    "dispensaAte": 5
    },
-   "texto": "Zona C: mín. 1,00 lugar/fogo < T3 e 1,35 lugar/fogo ≥ T3 (valores da simulação para habitação; confirmar para unifamiliar)",
-   "loteRe": "zona (de estacionamento )?c\\b|estacionamento - zona c"
+   "texto": "Anexo X (zona A/B/C/D do lote): habitação colectiva, por fogo < T3 — 0,70/0,90/1,00/1,00; T3 ou S.p. > 150 m² — 1,00/1,25/1,35/1,50; unifamiliar, por unidade — 1 (S.p. ≤ 150 m²) ou 2 (S.p. > 150 m²); sem máximo para habitação. Decimais arredondados para o inteiro superior. Sem lugares modelados, conta 25 m² por lugar nos compartimentos de estacionamento (art. 75.º, n.º 2: ligeiros em estrutura edificada; 20 m² à superfície)."
   },
   {
    "id": "zep",
    "medida": "aviso",
    "titulo": "Zona de protecção do património",
-   "leg": "Aviso n.º 11622/2012, de 30 de agosto",
-   "artigo": "PDM Lisboa, Anexo II · Portaria DG 2.ª série n.º 288/1955 · Portaria 250/2010",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 26.º, n.º 7 · Anexo II · Portaria DG 2.ª série n.º 288/1955 · Portaria 250/2010",
    "lote": "ZEP da Basílica da Estrela",
-   "texto": "O lote está em zona de protecção: consulta obrigatória à CCDR LVT (Cultura), com levantamento fotográfico e enquadramento da fachada.",
+   "texto": "O lote está em zona de protecção: obras de construção e trabalhos que alterem a topografia, os alinhamentos, a altura das fachadas, os volumes, as coberturas ou o revestimento exterior dependem de parecer prévio favorável do órgão legalmente competente (património cultural); as obras de mera alteração no interior estão excluídas. Juntar levantamento fotográfico e enquadramento da fachada.",
    "loteRe": "zona especial de prote"
   },
   {
    "id": "aeronautica",
    "medida": "altura",
    "titulo": "Servidão aeronáutica",
-   "leg": "Aviso n.º 11622/2012, de 30 de agosto",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
    "artigo": "PDM Lisboa, Planta de Condicionantes I · Aeroporto Humberto Delgado",
    "lote": "Servidão aeronáutica do Aeroporto Humberto Delgado",
    "texto": "Confirmar a cota máxima permitida pela superfície de servidão indicada; se for ultrapassada, consulta à ANAC.",
@@ -195,7 +306,8 @@
    "id": "implantacao-existente",
    "medida": "implantacao",
    "titulo": "Implantação face ao edificado existente",
-   "leg": "Aviso n.º 11622/2012, de 30 de agosto",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
    "artigo": "PDM Lisboa, arts. 37.º a 46.º · Espaço Central e Habitacional",
    "lote": "Espaço Central e Habitacional",
    "limites": {
@@ -205,10 +317,73 @@
    "loteRe": "espaco central e habitacional|tracado urbano"
   },
   {
+   "id": "frente-edificada",
+   "medida": "frenteEdificada",
+   "titulo": "Altura da fachada face à frente edificada",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 4.º («média da altura das fachadas») e art. 42.º, n.os 3, 4, 6 e 7",
+   "lote": "Espaço Central e Habitacional",
+   "limites": {
+    "metrosPorPiso": 3,
+    "toleranciaM": 1,
+    "isoladoMaxM": 25
+   },
+   "texto": "Traçados A e B: altura máxima da fachada = média das fachadas da frente edificada entre duas transversais, sem o edifício mais alto e o mais baixo; C: nivelamento com a envolvente (banda) ou 25 m (isolado); D: altura dominante. Vizinhos lidos no LXi em n.º de pavimentos (altura estimada).",
+   "loteRe": "espaco central e habitacional|tracado urbano"
+  },
+  {
+   "id": "profundidade-empena",
+   "medida": "profundidadeEmpena",
+   "titulo": "Profundidade máxima da empena",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 43.º",
+   "lote": "Espaço Central e Habitacional",
+   "limites": {
+    "maxM": 15,
+    "maxHotelEquipM": 18
+   },
+   "texto": "Profundidade máxima da empena de 15 m (18 m em estabelecimentos hoteleiros e equipamentos), sem varandas nem corpos balançados; os edifícios isolados não têm limite.",
+   "loteRe": "espaco central e habitacional|tracado urbano"
+  },
+  {
+   "id": "indice-edificabilidade",
+   "medida": "indiceEdificabilidade",
+   "titulo": "Índice de edificabilidade",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 42.º, n.º 7, al. e) (traçado D) · art. 60.º, n.º 3, al. e) (espaços a consolidar)",
+   "lote": "Espaço Central e Habitacional",
+   "limites": {
+    "dAreaCondicao": 130,
+    "dAreaLimite": 150,
+    "dIndicePequena": 1,
+    "dIndiceGrande": 0.7,
+    "dMinimoSP": 150,
+    "consolidarGeral": 1.2,
+    "consolidarPolu": 1.7
+   },
+   "texto": "Traçado D: 1,0 (parcela < 150 m²) ou 0,7 (≥ 150 m², mínimo de 150 m² de superfície de pavimento) em parcelas com mais de 14 m de profundidade e/ou mais de 130 m²; loteamentos em espaços a consolidar: 1,2 (1,7 nas polaridades urbanas). Nos traçados A, B e C consolidados não há índice.",
+   "loteRe": "espaco central e habitacional|tracado urbano"
+  },
+  {
+   "id": "afastamentos",
+   "medida": "afastamentos",
+   "titulo": "Afastamentos aos limites do lote",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 42.º, n.º 2 · art. 43.º · art. 44.º, n.º 9",
+   "lote": "Espaço Central e Habitacional",
+   "texto": "Alinhamento do plano marginal do edificado; afastamentos medidos às linhas de propriedade do modelo.",
+   "loteRe": "espaco central e habitacional|tracado urbano"
+  },
+  {
    "id": "arqueologia",
    "medida": "aviso",
    "titulo": "Nível arqueológico III",
-   "leg": "Aviso n.º 11622/2012, de 30 de agosto",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
    "artigo": "PDM Lisboa, arts. 4.º, 26.º, 33.º",
    "lote": "Nível Arqueológico III",
    "texto": "Se houver intervenção no subsolo, prever os trabalhos arqueológicos do art. 33.º.",
@@ -218,7 +393,8 @@
    "id": "servidao-militar",
    "medida": "aviso",
    "titulo": "Servidão militar",
-   "leg": "Lei n.º 2078/1955 · Decreto-Lei n.º 45 986/1964",
+   "legId": "LIS-SERVIDOES",
+   "leg": "REN, RAN, domínio hídrico, servidões de infraestruturas, etc.",
    "artigo": "Lei n.º 2078/1955 · servidão do imóvel militar (decreto próprio)",
    "lote": "Servidão militar",
    "texto": "O lote está abrangido por servidão militar: obras de construção sujeitas a parecer prévio do Ministério da Defesa Nacional.",
@@ -228,16 +404,18 @@
    "id": "inundacoes",
    "medida": "aviso",
    "titulo": "Vulnerabilidade a inundações",
-   "leg": "Aviso n.º 11622/2012, de 30 de agosto",
-   "artigo": "PDM Lisboa, art. 22.º · Riscos Naturais I",
+   "legId": "LIS-PDM",
+   "leg": "Regulamento do PDM (texto em vigor, incluindo republicações)",
+   "artigo": "PDM Lisboa, art. 22.º · Planta de riscos naturais e antrópicos I",
    "lote": "Vulnerabilidade a inundações",
-   "texto": "Zona de vulnerabilidade a inundações: cumprir as condições do art. 22.º do RPDM (pisos abaixo da soleira, cota de soleira e drenagem).",
+   "texto": "Zona de vulnerabilidade a inundações: na muito elevada é interdita a ocupação do subsolo, salvo equipamentos, infraestruturas e estacionamento com projecto de drenagem, caracterização hidrogeológica, estudo de não agravamento e solução que impeça a entrada de água nas caves (n.os 1 e 2); na elevada e moderada aplica-se o art. 13.º, n.º 7 (n.º 3).",
    "loteRe": "inundac"
   },
   {
    "id": "acustica",
    "medida": "acusticaMat",
    "titulo": "Isolamento acústico — materiais da envolvente",
+   "legId": "PT-DL-129-2002",
    "leg": "Decreto-Lei n.º 129/2002, de 11 de maio",
    "artigo": "RRAE, art. 5.º · zona mista (PDM, art. 21.º)",
    "usos": [
@@ -246,27 +424,54 @@
    "texto": "Índices de isolamento dos tipos de parede exterior e de vão a confirmar no projecto de condicionamento acústico."
   },
   {
-   "id": "reh",
-   "medida": "termica",
-   "titulo": "Comportamento térmico — envolvente (U)",
-   "leg": "Decreto-Lei n.º 101-D/2020, de 7 de dezembro",
-   "artigo": "SCE · REH · Portaria n.º 138-I/2021",
+   "id": "ruido-fachada",
+   "medida": "ruidoFachada",
+   "titulo": "Ruído no lote e isolamento da fachada",
+   "legId": "PT-DL-129-2002",
+   "leg": "Decreto-Lei n.º 129/2002, de 11 de maio",
+   "artigo": "RGR (DL 9/2007), arts. 11.º e 12.º, n.os 6 e 7 · RRAE, art. 5.º, n.º 1, al. a) · PDM Lisboa, art. 21.º",
    "usos": [
     "Habitação"
    ],
-   "texto": "U dos elementos da envolvente face aos valores de referência e máximos (zona I1, Lisboa).",
+   "lote": "Zonamento Acústico",
    "limites": {
-    "uParedeRef": 0.5,
-    "uParedeMax": 0.7,
-    "uCoberturaRef": 0.4,
-    "uCoberturaMax": 0.5,
-    "uVaoRef": 2.8
+    "mistaLden": 65,
+    "mistaLn": 55,
+    "sensivelLden": 55,
+    "sensivelLn": 45,
+    "semClassLden": 63,
+    "semClassLn": 53,
+    "d2mMista": 33,
+    "d2mSensivel": 28,
+    "acrescimo": 3,
+    "folgaConsolidada": 5,
+    "folgaJanela": 3
+   },
+   "texto": "Zonamento acústico e níveis Lden/Ln do mapa de ruído no lote → requisito D2m,nT,w da fachada (33 dB zona mista, 28 dB zona sensível, +3 dB em zona urbana consolidada que exceda os limites até 5 dB(A)), confrontado com o Rw dos tipos de janela e parede exterior.",
+   "loteRe": "zonamento acustico"
+  },
+  {
+   "id": "reh",
+   "medida": "termica",
+   "titulo": "Comportamento térmico — envolvente (U)",
+   "legId": "PT-DL-101-D-2020",
+   "leg": "Decreto-Lei n.º 101-D/2020, de 7 de dezembro",
+   "artigo": "SCE · REH · Portaria n.º 138-I/2021, Anexo I, Tabelas 1 e 6",
+   "usos": [
+    "Habitação"
+   ],
+   "texto": "U máximos de habitação na zona I1 (Lisboa): paredes exteriores 0,50 · coberturas 0,40 · vãos envidraçados Uw 2,80 W/(m².ºC)",
+   "limites": {
+    "uParedeMax": 0.5,
+    "uCoberturaMax": 0.4,
+    "uVaoMax": 2.8
    }
   },
   {
    "id": "reacao-fogo",
    "medida": "reacaoFogo",
    "titulo": "Reação ao fogo dos materiais",
+   "legId": "PT-PORT-1532-2008",
    "leg": "Portaria n.º 1532/2008, de 29 de dezembro",
    "artigo": "RT-SCIE · reação ao fogo (Euroclasses, NP EN 13501-1)",
    "texto": "Materiais de revestimento e de fachada com Euroclasse identificada."
@@ -275,6 +480,7 @@
    "id": "estrutura-materiais",
    "medida": "estruturaMat",
    "titulo": "Materiais estruturais",
+   "legId": "PT-EUROCODIGOS",
    "leg": "NP EN 1990-1999 + Anexos Nacionais (NA)",
    "artigo": "Eurocódigos · Despacho Normativo 21/2019 · DL 90/2021 (betão)",
    "texto": "Materiais estruturais com classe de resistência definida."
@@ -283,6 +489,7 @@
    "id": "redes-aguas",
    "medida": "aguas",
    "titulo": "Águas e esgotos — rede predial",
+   "legId": "PT-DREG-23-1995",
    "leg": "Decreto Regulamentar n.º 23/95, de 23 de agosto",
    "artigo": "DR 23/95 · DL 194/2009",
    "texto": "Aparelhos sanitários e rede predial modelados."
@@ -291,6 +498,7 @@
    "id": "eletricidade",
    "medida": "eletricidade",
    "titulo": "Instalações eléctricas",
+   "legId": "PT-DL-96-2017",
    "leg": "Decreto-Lei n.º 96/2017, de 10 de agosto",
    "artigo": "DL 96/2017 · RTIEBT (Portaria 949-A/2006)",
    "texto": "Quadro, aparelhagem e iluminação modelados."
@@ -299,6 +507,7 @@
    "id": "ited",
    "medida": "ited",
    "titulo": "Telecomunicações (ITED)",
+   "legId": "PT-DL-123-2009",
    "leg": "Decreto-Lei n.º 123/2009, de 21 de maio",
    "artigo": "DL 123/2009 · Manual ITED",
    "texto": "Dispositivos de telecomunicações modelados."
@@ -307,6 +516,7 @@
    "id": "gas",
    "medida": "gas",
    "titulo": "Instalações de gás",
+   "legId": "PT-DL-97-2017",
    "leg": "Decreto-Lei n.º 97/2017, de 10 de agosto",
    "artigo": "DL 97/2017 (alt. DL 11/2023) · Portaria 424/2025/1",
    "texto": "Aparelhos a gás e projecto de gás."
@@ -315,6 +525,7 @@
    "id": "carregamento-ve",
    "medida": "ve",
    "titulo": "Carregamento de veículos eléctricos",
+   "legId": "PT-DL-93-2025",
    "leg": "Decreto-Lei n.º 93/2025",
    "artigo": "DL 93/2025 · Portaria 128/2026/1",
    "texto": "Infraestrutura de carregamento no estacionamento."

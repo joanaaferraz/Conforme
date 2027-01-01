@@ -11,7 +11,7 @@ Web app que leva para o telemóvel o que o plugin **Conforme para Revit** recolh
 | Projetos | Resumo, lote, verificação de normas, medições e documentos de cada projeto; atualizam-se sozinhos | Projetos cifrados que o plugin envia para o ramo `dados` (ligados por QR Code + senha), ou ficheiros `.conforme.json` em `OneDrive\Conforme\Telemóvel` |
 | Avisos | Notificações de todos os projetos ligados: o que há de novo e urgente em cada um, «Reportar uma situação» e «Marcar como resolvida». Chegam a todos os que têm o QR Code e a senha, no iPhone e no painel do Revit | ntfy.sh (mensagens cifradas com a chave do projeto) + campo `avisos` do ficheiro do projeto. Ver `schema/conforme-avisos.md` |
 | Morada | Morada → coordenadas → camadas da CML no ponto → requisitos e legislação | ArcGIS World Geocoder / Nominatim, dados abertos da CML (incl. riscos do PDM), `regras.json` e tabela de legislação do plugin |
-| Legislação | Tabela de legislação do Conforme, com pesquisa e ligações ao DR | `app/data/legislacao.json` (do `leg-v2.js` do plugin) |
+| Legislação | Tabela de legislação do Conforme, com pesquisa e ligações ao DR | `app/data/legislacao.json` (da tabela de legislação do plugin 0.7.46) |
 | Ficheiros | Abrir ou atualizar projetos | App Ficheiros do iPhone (OneDrive) |
 
 ## Estrutura
@@ -29,6 +29,16 @@ capacitor.config.json para gerar o projeto iOS nativo (ver docs/NATIVO.md)
 ```
 
 O código do plugin não está neste repositório (o repositório é público).
+
+## Acompanhar uma versão nova do plugin
+
+As medições, as verificações e o lote vêm no ficheiro de cada projeto: a app mostra o que o plugin calculou. A legislação e as regras da consulta por morada são cópias, e atualizam-se a partir do plugin descompactado:
+
+```
+node ferramentas/atualizar-dados.js <pasta ui do plugin>
+```
+
+Depois, mudar `PLUGIN_DADOS` e `VERSAO_APP` em `app/js/config.js` e `VERSAO` em `app/sw.js`. Se um projeto vier de um plugin mais recente do que `PLUGIN_DADOS`, a app avisa no Resumo.
 
 ## Testar no computador
 

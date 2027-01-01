@@ -1,4 +1,5 @@
-// Legislação e regras: os mesmos ficheiros do plugin (leg-v2.js → data/legislacao.json, ui/regras.json → data/regras.json).
+// Legislação e regras, geradas dos ficheiros do plugin por ferramentas/atualizar-dados.js:
+// tabela de legislação do painel → data/legislacao.json · ui/regras.json → data/regras.json.
 let LEG = null, REGRAS = null;
 
 export async function carregar() {
@@ -9,38 +10,50 @@ export async function carregar() {
   return { leg: LEG, regras: REGRAS };
 }
 
-export const USOS = ['Habitação', 'Comércio', 'Serviços', 'Turismo', 'Equipamento', 'Indústria'];
-export const INTERVENCOES = ['Construção nova', 'Alteração', 'Ampliação', 'Reconstrução', 'Demolição'];
+// os mesmos tipos de utilização do 01 Enquadramento do plugin
+export const USOS = ['Habitação', 'Comércio e serviços', 'Equipamento', 'Industrial/armazém', 'Turismo'];
+export const INTERVENCOES = ['Construção nova', 'Alteração', 'Ampliação', 'Reconstrução', 'Conservação', 'Demolição'];
+// natureza da obra → tipo de intervenção por que a tabela filtra
+const intervencaoDaTabela = i => (i === 'Conservação' || i === 'Demolição' ? i : 'Edificação');
 
-/** Diplomas aplicáveis em Lisboa a um uso, tendo em conta o que se encontrou no lote. */
-export function aplicavel(leg, { uso = 'Habitação', elementos = [] } = {}) {
-  const tem = re => elementos.some(e => re.test(e.nome + ' ' + e.valor));
-  const patrimonio = tem(/patrim|classifica|monumento|interesse|zep|protec/i);
-  return leg.filter(l => {
-    if (l.s && l.s !== '*' && l.s !== uso) return false;
-    if (l.s === '*' && !/aquisição de habitação/i.test(l.t)) return false;
-    if (/Açores|Madeira/.test(l.t)) return false;
-    if (/^(PROT|Programa intermunicipal|Planos intermunicipais|Medidas preventivas)/.test(l.t)) return false;
-    if (/^Plano de Urbanização/.test(l.t) && !tem(/urbaniza/i)) return false;
-    if (/^Plano de Pormenor/.test(l.t) && !tem(/pormenor/i)) return false;
-    if (/bens classificados/i.test(l.t) && !patrimonio) return false;
-    if (/Habitação de custos controlados|Funcionamento de parques|Segurança contra incêndio em parques/.test(l.t)) return false;
-    if (uso !== 'Habitação' && /Requisitos funcionais da habitação|Lei de Bases da Habitação/.test(l.t)) return false;
-    return true;
+const chave = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const textoDe = els => chave(els.map(e => `${e.nome} ${e.valor}`).join(' | '));
+
+// diplomas que dependem do lote → o que tem de aparecer nas camadas encontradas
+const PATRIMONIO = /patrim|classificad|em vias de classifica|monumento|interesse (publico|municipal)|\bzep\b|zona (especial|geral) de protec/;
+const NO_LOTE_LEG = {
+  'LIS-PU': /plano de urbanizacao/, 'LIS-PP': /plano de pormenor/,
+  'PT-DL-307-2009': /reabilitacao urbana|\baru\b/, 'LIS-ARU-ORU': /reabilitacao urbana|\baru\b/,
+  'PT-LEI-107-2001': PATRIMONIO, 'PT-DL-309-2009': PATRIMONIO,
+  'LIS-SERVIDOES': /servid|militar|aeronaut|aeroporto|dominio hidrico|ferroviari/,
+};
+
+/**
+ * Diplomas aplicáveis em Lisboa a um uso e a uma intervenção, com o estado de cada um (como no 03 Legislação do plugin):
+ * 'aplica' (sempre), 'incide' (o lote tem a restrição), 'confirmar' (está na envolvente ou por confirmar) ou 'cond' (depende do caso).
+ */
+export function aplicavel(leg, { uso = 'Habitação', interv = 'Alteração', elementos = [] } = {}) {
+  const tipo = intervencaoDaTabela(interv);
+  const noLote = textoDe(elementos.filter(e => e.incide)), perto = textoDe(elementos);
+  return leg.filter(l => l.est !== 'não incide' && (!l.s || l.s.includes(uso)) && (!l.i || l.i.includes(tipo))).map(l => {
+    const re = NO_LOTE_LEG[l.id];
+    const estado = re && re.test(noLote) ? 'incide' : (re && re.test(perto)) || l.est === 'confirmar' ? 'confirmar' : l.cond ? 'cond' : 'aplica';
+    return { ...l, estado };
   });
 }
 
 /** Requisitos do regras.json que se aplicam ao uso e às camadas encontradas no lote. */
 export function requisitos(regras, { uso = 'Habitação', elementos = [] } = {}) {
-  const chave = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const textoLote = chave(elementos.map(e => e.nome + ' ' + e.valor).join(' | '));
-  // regra do plugin que depende do lote → o que tem de aparecer nas camadas encontradas
-  const NO_LOTE = { zep: /\bzep\b|zona especial de protec/, aeronautica: /aeronaut/, arqueologia: /arqueol/, estacionamento: /estacionamento/,
-    inundacoes: /inunda/, 'servidao-militar': /militar/, 'implantacao-existente': /central e habitacional/ };
+  const textoLote = textoDe(elementos);
+  // regra do plugin que depende do lote → o que tem de aparecer nas camadas encontradas.
+  // As outras usam a expressão da própria regra (loteRe), que é a que o plugin aplica ao lote lido no LXi.
+  const NO_LOTE = { zep: /\bzep\b|zona especial de protec/, aeronautica: /aeronaut|aeroporto/, arqueologia: /arqueol/, estacionamento: /estacionamento/,
+    inundacoes: /inunda/, 'servidao-militar': /militar/ };
   return regras.filter(r => {
     if (r.usos && !r.usos.includes(uso)) return false;
     if (!r.lote) return /RGEU|DL 163|SCIE/.test(r.artigo);
-    const re = NO_LOTE[r.id];
+    let re = NO_LOTE[r.id];
+    if (!re && r.loteRe) { try { re = new RegExp(r.loteRe); } catch { re = null; } }
     return !!re && re.test(textoLote);
   });
 }

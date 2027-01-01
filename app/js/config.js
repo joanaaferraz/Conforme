@@ -1,7 +1,10 @@
 // Configuração da app Conforme. Tudo o que depende de servidores externos está aqui,
 // para poder ser mudado sem mexer no resto (e para a app nativa usar o mesmo ficheiro).
 
-export const VERSAO_APP = '0.5.0';
+export const VERSAO_APP = '0.6.0';
+
+// Versão do plugin de onde vêm a legislação e as regras (ferramentas/atualizar-dados.js).
+export const PLUGIN_DADOS = '0.7.46';
 
 // Formato do ficheiro que o plugin grava no OneDrive (ver schema/conforme.schema.json).
 export const FORMATO = { nome: 'conforme', versaoMaxima: 1 };

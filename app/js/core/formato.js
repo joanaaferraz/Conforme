@@ -9,6 +9,13 @@ const txt = v => (v == null ? '' : String(v));
 const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
 const lista = v => (Array.isArray(v) ? v : []);
 
+// 01 Enquadramento (plugin 0.7.40): «-» é um campo por indicar; procedimento e pedido vêm em código
+const indicado = v => (txt(v).trim() === '-' ? '' : txt(v));
+const PROCEDIMENTO = { PIP1: 'Pedido de informação prévia I', PIP2: 'Pedido de informação prévia II', LIC: 'Licença', CP: 'Comunicação prévia', OUT: 'Comunicação prévia (legislação especial)', INI: 'Início de trabalhos', UTI: 'Utilização e alteração de uso' };
+const PEDIDO = { ini: 'Pedido inicial', aperf: 'Aperfeiçoamento do pedido', alt27: 'Alteração à licença', alt83: 'Alteração ao projeto durante a obra', junc: 'Junção de elementos', parcial: 'Licença parcial para a estrutura',
+  espec: 'Projetos de especialidade', averb: 'Averbamento ao processo', prorr: 'Prorrogação do prazo', renov: 'Renovação após caducidade', resp: 'Resposta em audiência prévia', outro: 'Outro',
+  lic: 'Obra precedida de licença', cp: 'Obra precedida de comunicação prévia', pip: 'Obra isenta na sequência de PIP', '62A': 'Após obra (art. 62.º-A)', '62B': 'Sem obra prévia (art. 62.º-B)' };
+
 export function lerProjeto(texto, nomeFicheiro = '') {
   let j;
   try { j = typeof texto === 'string' ? JSON.parse(texto) : texto; }
@@ -30,8 +37,11 @@ export function lerProjeto(texto, nomeFicheiro = '') {
     exemplo: !!j.exemplo,
     enquadramento: {
       morada, cp: txt(e.cp), localidade: txt(e.localidade), freguesia: txt(e.freguesia),
-      uso: txt(e.uso), intervencao: txt(e.intervencao), procedimento: txt(e.proc || e.procedimento), pedido: txt(e.pedido),
-      natureza: txt(e.natureza), tipoHab: txt(e.tipoHab),
+      uso: [indicado(e.uso), indicado(e.uso2)].filter(Boolean).join(' + '), intervencao: indicado(e.intervencao),
+      procedimento: PROCEDIMENTO[e.proc] || indicado(e.proc || e.procedimento), pedido: PEDIDO[e.pedido] || indicado(e.pedido),
+      natureza: indicado(e.natureza), tipoHab: indicado(e.tipoHab),
+      // campos que no painel estão em «-»: o que depende deles fica a confirmar
+      porIndicar: [['uso', 'tipo de utilização'], ['tipoInt', 'tipo de intervenção'], ['natureza', 'natureza da obra'], ['faseP', 'fase processual']].filter(([k]) => txt(e[k]).trim() === '-').map(x => x[1]),
     },
     lote: j.lote && typeof j.lote === 'object' ? j.lote : null,
     medicoes: m ? {
